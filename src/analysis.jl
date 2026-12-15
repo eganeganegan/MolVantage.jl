@@ -10,7 +10,7 @@ function _coordinate_snapshot(structure::ActiveStructure)
     count = atom_count(structure)
     coordinates = Matrix{Float64}(undef, 3, count)
     ids = Vector{UInt64}(undef, count)
-    _check(ccall(_symbol(:jlmol_copy_object_atoms), Cint,
+    _check(ccall(_symbol(:molvantage_copy_object_atoms), Cint,
                  (UInt64, Ptr{Cdouble}, Ptr{UInt64}, Csize_t),
                  structure.id, coordinates, ids, count))
     return coordinates, ids
@@ -21,7 +21,7 @@ function snapshot(structure::ActiveStructure = active_structure())
     coordinates, ids = _coordinate_snapshot(structure)
     count = length(ids)
     function field(index, key)
-        value = unsafe_string(ccall(_symbol(:jlmol_object_atom_field), Cstring,
+        value = unsafe_string(ccall(_symbol(:molvantage_object_atom_field), Cstring,
                                     (UInt64, Csize_t, Cstring), structure.id, index - 1, key))
         isempty(value) && error(_last_error("Could not copy atom metadata"))
         return value

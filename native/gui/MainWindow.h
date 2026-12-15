@@ -16,7 +16,7 @@ class QScrollArea;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace jlmol {
+namespace molvantage {
 
 class JuliaConsole;
 class ContactMapWidget;
@@ -120,5 +120,5 @@ private:
     ScriptEditor* scriptEditor_{};
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

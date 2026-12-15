@@ -1,16 +1,16 @@
-# JlMol.jl
+# MolVantage.jl
 
 **A Julia-Powered Molecular Visualization Workstation**
 
-JlMol is a native molecular viewer built with C++20, Qt 6 Widgets, OpenGL, Chemfiles, and an embedded Julia runtime. The native scene is authoritative: GUI actions and Julia commands operate on the same molecular objects, representations, color schemes, opacity, visibility, and atom selection.
+MolVantage is a native molecular viewer built with C++20, Qt 6 Widgets, OpenGL, Chemfiles, and an embedded Julia runtime. The native scene is authoritative: GUI actions and Julia commands operate on the same molecular objects, representations, color schemes, opacity, visibility, and atom selection.
 
-![Crambin rendered in JlMol as a rainbow cartoon colored by residue sequence](docs/images/crambin-sequence.png)
+![Crambin rendered in MolVantage as a rainbow cartoon colored by residue sequence](docs/images/crambin-sequence.png)
 
 Start with the bundled crambin structure and water trajectory. [User guide](docs/user_guide.md) · [Desktop packages](docs/packaging.md)
 
 ## Downloads
 
-Sign in to GitHub, open a successful package run, and choose the Windows x64, Linux x64, or Apple Silicon macOS download under **Artifacts**. [GitHub Actions downloads](https://github.com/eganeganegan/JlMol.jl/actions/workflows/portable-packages.yml)
+Sign in to GitHub, open a successful package run, and choose the Windows x64, Linux x64, or Apple Silicon macOS download under **Artifacts**. [GitHub Actions downloads](https://github.com/eganeganegan/MolVantage.jl/actions/workflows/portable-packages.yml)
 
 ## Features
 
@@ -38,16 +38,16 @@ Sign in to GitHub, open a successful package run, and choose the Windows x64, Li
 cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" JLMOL_CORE_LIBRARY="$PWD/build/libjlmol_core.dylib" julia --project=. test/runtests.jl
-open build/jlmol.app
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" MOLVANTAGE_CORE_LIBRARY="$PWD/build/libmolvantage_core.dylib" julia --project=. test/runtests.jl
+open build/molvantage.app
 ```
 
-From a build tree, the executable is also available at `build/jlmol.app/Contents/MacOS/jlmol`.
+From a build tree, the executable is also available at `build/molvantage.app/Contents/MacOS/molvantage`.
 
 In the Julia console, try:
 
 ```julia
-using JlMol
+using MolVantage
 mol = active_structure()
 atom_count(mol)
 setrepresentation!(mol, :spacefill)
@@ -58,7 +58,7 @@ angle(mol, 1, 2, 3)
 dihedral(mol, 1, 2, 3, 4)
 radius_of_gyration(mol)
 
-water = loadstructure(joinpath(pkgdir(JlMol), "test", "data", "water.xyz"))
+water = loadstructure(joinpath(pkgdir(MolVantage), "test", "data", "water.xyz"))
 structures()
 setvisible!(water, false)
 activate!(mol)

@@ -1,10 +1,10 @@
-# JlMol user guide
+# MolVantage user guide
 
 ## Launch the app
 
-On macOS, extract the ZIP and open `JlMol.app`. On Windows, run the MSI and open **JlMol** from the Start menu. On Linux, extract the archive and run `bin/jlmol` from the extracted directory. The viewport requires OpenGL 4.1. See the [packaging guide](packaging.md) for verified configurations and build instructions.
+On macOS, extract the ZIP and open `MolVantage.app`. On Windows, run the MSI and open **MolVantage** from the Start menu. On Linux, extract the archive and run `bin/molvantage` from the extracted directory. The viewport requires OpenGL 4.1. See the [packaging guide](packaging.md) for verified configurations and build instructions.
 
-The sample paths in this guide start at the JlMol project directory. In a source checkout, use the repository root. In a package, use `JlMol.app/Contents/Resources/jlmol` on macOS or `share/jlmol` inside the Windows install directory or Linux archive. On macOS, Finder's **Show Package Contents** opens the app bundle.
+The sample paths in this guide start at the MolVantage project directory. In a source checkout, use the repository root. In a package, use `MolVantage.app/Contents/Resources/molvantage` on macOS or `share/molvantage` inside the Windows install directory or Linux archive. On macOS, Finder's **Show Package Contents** opens the app bundle.
 
 ## View a protein
 
@@ -31,8 +31,8 @@ Use topology and trajectory files from the same simulation so their atom orders 
 Paste the following into the **Julia Console** and click **Run** to open the bundled example. It loads the protein and water trajectory, prints their measurements, and leaves the protein active.
 
 ```julia
-using JlMol
-include(joinpath(pkgdir(JlMol), "examples", "quickstart.jl"))
+using MolVantage
+include(joinpath(pkgdir(MolVantage), "examples", "quickstart.jl"))
 ```
 
 Click the viewport and press **F** to fit the protein after running the example.

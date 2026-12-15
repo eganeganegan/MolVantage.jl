@@ -14,7 +14,7 @@
 #include <cmath>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr int samples = 7;
@@ -182,4 +182,4 @@ bool MainWindow::runPerformanceBenchmark(QString* report) {
     return true;
 }
 
-} // namespace jlmol
+} // namespace molvantage

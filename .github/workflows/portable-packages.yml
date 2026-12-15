@@ -49,26 +49,26 @@ jobs:
       - name: Build and test
         run: |
           cmake -S . -B build/portable -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_INSTALL_LIBDIR=lib -DJLMOL_PACKAGE_DESKTOP=ON
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_INSTALL_LIBDIR=lib -DMOLVANTAGE_PACKAGE_DESKTOP=ON
           cmake --build build/portable --parallel 4
           ctest --test-dir build/portable --output-on-failure
-          JLMOL_CORE_LIBRARY="$PWD/build/portable/libjlmol_core.so" \
+          MOLVANTAGE_CORE_LIBRARY="$PWD/build/portable/libmolvantage_core.so" \
             JULIA_DEPOT_PATH="$PWD/build/portable/julia-depot" julia --startup-file=no --project=. test/runtests.jl
       - name: Create and verify the archive
         run: |
           cpack --config build/portable/CPackConfig.cmake -B build/packages
           archive=(build/packages/*.tar.gz)
           test "${#archive[@]}" -eq 1
-          unpacked="$RUNNER_TEMP/Relocated JlMol package"
+          unpacked="$RUNNER_TEMP/Relocated MolVantage package"
           mkdir -p "$unpacked"
           tar -xzf "${archive[0]}" -C "$unpacked"
-          executable=$(find "$unpacked" -type f -path '*/bin/jlmol')
+          executable=$(find "$unpacked" -type f -path '*/bin/molvantage')
           test -x "$executable"
           xvfb-run -a -s '-screen 0 1600x1000x24 +extension GLX' \
             python3 packaging/verify_portable.py "$(dirname "$(dirname "$executable")")"
       - uses: actions/upload-artifact@v4
         with:
-          name: JlMol-linux-x64
+          name: MolVantage-linux-x64
           path: build/packages/*.tar.gz
           if-no-files-found: error
           compression-level: 0
@@ -90,10 +90,10 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          cmake -S . -B build/portable -G 'Visual Studio 17 2022' -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DJLMOL_PACKAGE_DESKTOP=ON
+          cmake -S . -B build/portable -G 'Visual Studio 17 2022' -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DMOLVANTAGE_PACKAGE_DESKTOP=ON
           cmake --build build/portable --config Release --parallel 4
           ctest --test-dir build/portable -C Release --output-on-failure
-          $env:JLMOL_CORE_LIBRARY = (Resolve-Path build/portable/Release/jlmol_core.dll).Path
+          $env:MOLVANTAGE_CORE_LIBRARY = (Resolve-Path build/portable/Release/molvantage_core.dll).Path
           $env:JULIA_DEPOT_PATH = Join-Path $PWD 'build/portable/julia-depot'
           julia --startup-file=no --project=. test/runtests.jl
       - name: Prepare software OpenGL for the Windows runner
@@ -101,7 +101,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $archive = Join-Path $env:RUNNER_TEMP 'mesa-llvmpipe-x64.7z'
-          $driverDir = Join-Path $env:RUNNER_TEMP 'JlMol software OpenGL'
+          $driverDir = Join-Path $env:RUNNER_TEMP 'MolVantage software OpenGL'
           $url = 'https://github.com/mmozeiko/build-mesa/releases/download/26.1.6/mesa-llvmpipe-x64-26.1.6.7z'
           curl.exe --fail --location --retry 2 --output $archive $url
           $expected = '10b94b8ca45153ef76fea25af97c194ee184420cfa16917ee320d087c2c9e471'
@@ -110,15 +110,15 @@ jobs:
           cmake -E chdir $driverDir cmake -E tar xf $archive opengl32.dll
           Rename-Item (Join-Path $driverDir 'opengl32.dll') 'opengl32sw.dll'
           $driver = Join-Path $driverDir 'opengl32sw.dll'
-          "JLMOL_SOFTWARE_OPENGL_DLL=$driver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "MOLVANTAGE_SOFTWARE_OPENGL_DLL=$driver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Create and verify the MSI
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           cpack --config build/portable/CPackConfig.cmake -C Release -B build/packages
           $msi = @(Get-ChildItem build/packages -Filter '*.msi' -File)
-          if ($msi.Count -ne 1) { throw 'Expected one JlMol MSI' }
-          function Invoke-JlMolInstaller([string]$operation, [string]$log, [string[]]$arguments) {
+          if ($msi.Count -ne 1) { throw 'Expected one MolVantage MSI' }
+          function Invoke-MolVantageInstaller([string]$operation, [string]$log, [string[]]$arguments) {
             $installerArguments = $arguments + @('/qn', '/norestart', '/l*v', ('"{0}"' -f $log))
             $result = Start-Process -FilePath msiexec.exe -ArgumentList $installerArguments -Wait -PassThru
             if ($result.ExitCode -ne 0) {
@@ -127,19 +127,19 @@ jobs:
             }
           }
           $package = '"{0}"' -f $msi[0].FullName
-          $destination = Join-Path $env:RUNNER_TEMP 'JlMol installed package'
-          $installLog = Join-Path $env:RUNNER_TEMP 'JlMol MSI install.log'
-          $removeLog = Join-Path $env:RUNNER_TEMP 'JlMol MSI remove.log'
-          Invoke-JlMolInstaller 'install' $installLog @('/i', $package, ('INSTALL_ROOT="{0}"' -f $destination))
+          $destination = Join-Path $env:RUNNER_TEMP 'MolVantage installed package'
+          $installLog = Join-Path $env:RUNNER_TEMP 'MolVantage MSI install.log'
+          $removeLog = Join-Path $env:RUNNER_TEMP 'MolVantage MSI remove.log'
+          Invoke-MolVantageInstaller 'install' $installLog @('/i', $package, ('INSTALL_ROOT="{0}"' -f $destination))
           try {
-            python packaging/verify_portable.py $destination --software-opengl-dll $env:JLMOL_SOFTWARE_OPENGL_DLL
+            python packaging/verify_portable.py $destination --software-opengl-dll $env:MOLVANTAGE_SOFTWARE_OPENGL_DLL
           } finally {
-            Invoke-JlMolInstaller 'removal' $removeLog @('/x', $package)
+            Invoke-MolVantageInstaller 'removal' $removeLog @('/x', $package)
           }
-          if (Test-Path (Join-Path $destination 'bin/jlmol.exe')) { throw 'JlMol executable remains after MSI removal' }
+          if (Test-Path (Join-Path $destination 'bin/molvantage.exe')) { throw 'MolVantage executable remains after MSI removal' }
       - uses: actions/upload-artifact@v4
         with:
-          name: JlMol-windows-x64
+          name: MolVantage-windows-x64
           path: build/packages/*.msi
           if-no-files-found: error
           compression-level: 0
@@ -168,25 +168,25 @@ jobs:
         run: |
           python3 packaging/package_macos.py --build-dir build/portable \
             --macdeployqt "$QT_ROOT_DIR/bin/macdeployqt" --output-dir build/packages --archive
-          mv build/packages/JlMol-macOS.zip build/packages/JlMol-macOS-arm64.zip
-          unpacked="$RUNNER_TEMP/Relocated JlMol package"
+          mv build/packages/MolVantage-macOS.zip build/packages/MolVantage-macOS-arm64.zip
+          unpacked="$RUNNER_TEMP/Relocated MolVantage package"
           mkdir -p "$unpacked"
-          ditto -x -k build/packages/JlMol-macOS-arm64.zip "$unpacked"
-          python3 packaging/verify_portable.py "$unpacked/JlMol.app"
-          (cd build/packages && shasum -a 256 JlMol-macOS-arm64.zip > SHA256SUMS)
+          ditto -x -k build/packages/MolVantage-macOS-arm64.zip "$unpacked"
+          python3 packaging/verify_portable.py "$unpacked/MolVantage.app"
+          (cd build/packages && shasum -a 256 MolVantage-macOS-arm64.zip > SHA256SUMS)
       - name: Collect matching Qt source and license materials
         run: python3 packaging/collect_qt_sources.py --ci-kit
       - uses: actions/upload-artifact@v4
         with:
-          name: JlMol-macos-arm64
+          name: MolVantage-macos-arm64
           path: |
-            build/packages/JlMol-macOS-arm64.zip
+            build/packages/MolVantage-macOS-arm64.zip
             build/packages/SHA256SUMS
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
-          name: JlMol-macos-qt-sources
+          name: MolVantage-macos-qt-sources
           path: build/release-materials/Qt-6.8.3-desktop-ci-sources.zip
           if-no-files-found: error
           compression-level: 0

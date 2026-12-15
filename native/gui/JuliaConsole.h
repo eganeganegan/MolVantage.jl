@@ -7,7 +7,7 @@
 #include <QWidget>
 #include <QStringList>
 
-namespace jlmol {
+namespace molvantage {
 
 class ConsoleInput final : public QPlainTextEdit {
     Q_OBJECT
@@ -38,5 +38,5 @@ private:
     int historyIndex_{};
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

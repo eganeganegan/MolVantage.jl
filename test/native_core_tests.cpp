@@ -1,4 +1,4 @@
-#include "bridge/JlMolAPI.h"
+#include "bridge/MolVantageAPI.h"
 #include "core/Analysis.h"
 #include "core/MolecularScene.h"
 
@@ -11,25 +11,25 @@
 
 int main(int argc, char** argv) {
     assert(argc == 7);
-    const jlmol::Vec3 origin{};
-    const jlmol::Vec3 unitX{1.0F, 0.0F, 0.0F};
-    const jlmol::Vec3 unitY{0.0F, 1.0F, 0.0F};
-    const jlmol::Vec3 unitYZ{0.0F, 1.0F, 1.0F};
+    const molvantage::Vec3 origin{};
+    const molvantage::Vec3 unitX{1.0F, 0.0F, 0.0F};
+    const molvantage::Vec3 unitY{0.0F, 1.0F, 0.0F};
+    const molvantage::Vec3 unitYZ{0.0F, 1.0F, 1.0F};
     constexpr double analyticTolerance = 1.0e-12;
-    assert(std::abs(jlmol::analysis::distance(origin, {3.0F, 4.0F, 12.0F}) - 13.0) < analyticTolerance);
-    assert(std::abs(jlmol::analysis::distance(unitX, unitX)) < analyticTolerance);
-    assert(std::abs(jlmol::analysis::angleDegrees(unitX, origin, unitX).value()) < analyticTolerance);
-    assert(std::abs(jlmol::analysis::angleDegrees(unitX, origin, unitY).value() - 90.0) < analyticTolerance);
-    assert(std::abs(jlmol::analysis::angleDegrees(unitX, origin, {-1.0F, 0.0F, 0.0F}).value() - 180.0) < analyticTolerance);
-    assert(!jlmol::analysis::angleDegrees(origin, origin, unitY));
-    assert(std::abs(jlmol::analysis::dihedralDegrees(unitX, origin, unitY, unitYZ).value() + 90.0) < analyticTolerance);
-    assert(std::abs(jlmol::analysis::dihedralDegrees(unitX, origin, unitY, {0.0F, 1.0F, -1.0F}).value() - 90.0) < analyticTolerance);
-    assert(!jlmol::analysis::dihedralDegrees(unitX, origin, origin, unitYZ));
-    assert(!jlmol::analysis::dihedralDegrees(unitX, origin, unitY, {0.0F, 2.0F, 0.0F}));
-    const std::array positions{jlmol::Vec3{-1.0F, 0.0F, 0.0F}, jlmol::Vec3{1.0F, 0.0F, 0.0F}};
-    assert(std::abs(jlmol::analysis::geometricRadiusOfGyration(positions) - 1.0) < 1.0e-12);
-    const auto molecule = std::make_shared<jlmol::Molecule>(jlmol::Molecule::loadPdb(std::filesystem::path(argv[1])));
-    const auto alternate = jlmol::Molecule::loadPdb(argv[6]);
+    assert(std::abs(molvantage::analysis::distance(origin, {3.0F, 4.0F, 12.0F}) - 13.0) < analyticTolerance);
+    assert(std::abs(molvantage::analysis::distance(unitX, unitX)) < analyticTolerance);
+    assert(std::abs(molvantage::analysis::angleDegrees(unitX, origin, unitX).value()) < analyticTolerance);
+    assert(std::abs(molvantage::analysis::angleDegrees(unitX, origin, unitY).value() - 90.0) < analyticTolerance);
+    assert(std::abs(molvantage::analysis::angleDegrees(unitX, origin, {-1.0F, 0.0F, 0.0F}).value() - 180.0) < analyticTolerance);
+    assert(!molvantage::analysis::angleDegrees(origin, origin, unitY));
+    assert(std::abs(molvantage::analysis::dihedralDegrees(unitX, origin, unitY, unitYZ).value() + 90.0) < analyticTolerance);
+    assert(std::abs(molvantage::analysis::dihedralDegrees(unitX, origin, unitY, {0.0F, 1.0F, -1.0F}).value() - 90.0) < analyticTolerance);
+    assert(!molvantage::analysis::dihedralDegrees(unitX, origin, origin, unitYZ));
+    assert(!molvantage::analysis::dihedralDegrees(unitX, origin, unitY, {0.0F, 2.0F, 0.0F}));
+    const std::array positions{molvantage::Vec3{-1.0F, 0.0F, 0.0F}, molvantage::Vec3{1.0F, 0.0F, 0.0F}};
+    assert(std::abs(molvantage::analysis::geometricRadiusOfGyration(positions) - 1.0) < 1.0e-12);
+    const auto molecule = std::make_shared<molvantage::Molecule>(molvantage::Molecule::loadPdb(std::filesystem::path(argv[1])));
+    const auto alternate = molvantage::Molecule::loadPdb(argv[6]);
     assert(alternate.atoms().size() == 2);
     assert(alternate.atom(1) == &alternate.atoms().front());
     assert(alternate.atom(2) == nullptr);
@@ -43,74 +43,74 @@ int main(int argc, char** argv) {
     assert(molecule->cAlphaTrace().size() == 1);
     assert(molecule->backboneTrace().size() == 5);
     assert(molecule->smoothCAlphaTrace().size() == 6);
-    assert(jlmol::representationFromString("c-alpha-trace") == jlmol::Representation::CAlphaTrace);
-    assert(jlmol::representationFromString("backbone") == jlmol::Representation::Backbone);
-    assert(jlmol::representationFromString("cartoon") == jlmol::Representation::Cartoon);
-    assert(jlmol::colorSchemeFromString("secondary-structure") == jlmol::ColorScheme::SecondaryStructure);
-    assert(jlmol::colorSchemeFromString("sequence") == jlmol::ColorScheme::Sequence);
+    assert(molvantage::representationFromString("c-alpha-trace") == molvantage::Representation::CAlphaTrace);
+    assert(molvantage::representationFromString("backbone") == molvantage::Representation::Backbone);
+    assert(molvantage::representationFromString("cartoon") == molvantage::Representation::Cartoon);
+    assert(molvantage::colorSchemeFromString("secondary-structure") == molvantage::ColorScheme::SecondaryStructure);
+    assert(molvantage::colorSchemeFromString("sequence") == molvantage::ColorScheme::Sequence);
 
-    jlmol::MolecularScene scene;
+    molvantage::MolecularScene scene;
     scene.setMolecule(molecule);
-    jlmol_set_active_scene(&scene);
-    assert(jlmol_api_version() == JLMOL_API_VERSION);
-    assert(jlmol_active_atom_count() == 10);
-    const auto firstObject = jlmol_active_object_id();
+    molvantage_set_active_scene(&scene);
+    assert(molvantage_api_version() == MOLVANTAGE_API_VERSION);
+    assert(molvantage_active_atom_count() == 10);
+    const auto firstObject = molvantage_active_object_id();
     assert(firstObject != 0);
     std::vector<double> coordinates(molecule->atoms().size() * 3);
     std::vector<uint64_t> atomIds(molecule->atoms().size());
-    assert(jlmol_copy_object_atoms(firstObject, coordinates.data(), atomIds.data(), atomIds.size()) == 0);
+    assert(molvantage_copy_object_atoms(firstObject, coordinates.data(), atomIds.data(), atomIds.size()) == 0);
     assert(atomIds.front() == molecule->atoms().front().id);
     assert(coordinates.front() == molecule->atoms().front().position.x);
-    assert(std::string(jlmol_object_atom_field(firstObject, 0, "name")) == "N");
-    const auto firstIdentity = std::string(jlmol_object_atom_field(firstObject, 0, "identity"));
+    assert(std::string(molvantage_object_atom_field(firstObject, 0, "name")) == "N");
+    const auto firstIdentity = std::string(molvantage_object_atom_field(firstObject, 0, "identity"));
     assert(!firstIdentity.empty());
-    assert(firstIdentity != std::string(jlmol_object_atom_field(firstObject, 1, "identity")));
-    assert(jlmol_copy_object_atoms(firstObject, coordinates.data(), atomIds.data(), 1) != 0);
-    assert(jlmol_copy_object_atoms(firstObject, nullptr, atomIds.data(), atomIds.size()) != 0);
-    assert(jlmol_copy_object_atoms(UINT64_MAX, coordinates.data(), atomIds.data(), atomIds.size()) != 0);
-    assert(jlmol_object_count() == 1);
-    assert(jlmol_object_id_at(0) == firstObject);
-    assert(std::string(jlmol_object_name(firstObject)) == "mini");
-    assert(jlmol_set_active_representation("spacefill") == 0);
-    assert(scene.representation() == jlmol::Representation::SpaceFilling);
-    assert(jlmol_set_active_color_scheme("chain") == 0);
-    assert(scene.colorScheme() == jlmol::ColorScheme::Chain);
+    assert(firstIdentity != std::string(molvantage_object_atom_field(firstObject, 1, "identity")));
+    assert(molvantage_copy_object_atoms(firstObject, coordinates.data(), atomIds.data(), 1) != 0);
+    assert(molvantage_copy_object_atoms(firstObject, nullptr, atomIds.data(), atomIds.size()) != 0);
+    assert(molvantage_copy_object_atoms(UINT64_MAX, coordinates.data(), atomIds.data(), atomIds.size()) != 0);
+    assert(molvantage_object_count() == 1);
+    assert(molvantage_object_id_at(0) == firstObject);
+    assert(std::string(molvantage_object_name(firstObject)) == "mini");
+    assert(molvantage_set_active_representation("spacefill") == 0);
+    assert(scene.representation() == molvantage::Representation::SpaceFilling);
+    assert(molvantage_set_active_color_scheme("chain") == 0);
+    assert(scene.colorScheme() == molvantage::ColorScheme::Chain);
     std::vector<float> rgb(molecule->atoms().size() * 3, 0.25F);
     rgb[1] = 0.75F;
-    assert(jlmol_set_object_atom_colors(firstObject, rgb.data(), rgb.size()) == 0);
-    assert(std::string(jlmol_object_color_scheme(firstObject)) == "custom");
+    assert(molvantage_set_object_atom_colors(firstObject, rgb.data(), rgb.size()) == 0);
+    assert(std::string(molvantage_object_color_scheme(firstObject)) == "custom");
     const auto palette = scene.object(firstObject)->atomColors;
     assert(palette && palette->at(0)[1] == 0.75F && palette->at(1)[1] == 0.25F);
     rgb[1] = -1.0F;
-    assert(jlmol_set_object_atom_colors(firstObject, rgb.data(), rgb.size()) != 0);
-    assert(jlmol_set_object_atom_colors(firstObject, rgb.data(), rgb.size() - 3) != 0);
-    assert(jlmol_set_object_atom_colors(firstObject, nullptr, rgb.size()) != 0);
+    assert(molvantage_set_object_atom_colors(firstObject, rgb.data(), rgb.size()) != 0);
+    assert(molvantage_set_object_atom_colors(firstObject, rgb.data(), rgb.size() - 3) != 0);
+    assert(molvantage_set_object_atom_colors(firstObject, nullptr, rgb.size()) != 0);
     assert(scene.object(firstObject)->atomColors == palette);
-    assert(jlmol_set_active_color_scheme("chain") == 0);
-    assert(!scene.object(firstObject)->atomColors && scene.colorScheme() == jlmol::ColorScheme::Chain);
+    assert(molvantage_set_active_color_scheme("chain") == 0);
+    assert(!scene.object(firstObject)->atomColors && scene.colorScheme() == molvantage::ColorScheme::Chain);
     scene.selectAtom(molecule->atoms().front().id);
-    assert(jlmol_has_selection() == 1);
-    assert(std::string(jlmol_selected_atom_name()) == "N");
-    assert(jlmol_selected_atom_residue_id() == 1);
+    assert(molvantage_has_selection() == 1);
+    assert(std::string(molvantage_selected_atom_name()) == "N");
+    assert(molvantage_selected_atom_residue_id() == 1);
     double measurement = 0.0;
-    assert(jlmol_measure_distance(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id, &measurement) == 0);
-    assert(std::abs(measurement - jlmol::analysis::distance(molecule->atoms()[0].position,
+    assert(molvantage_measure_distance(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id, &measurement) == 0);
+    assert(std::abs(measurement - molvantage::analysis::distance(molecule->atoms()[0].position,
                                                            molecule->atoms()[1].position)) < 1.0e-12);
-    assert(jlmol_measure_angle(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id,
+    assert(molvantage_measure_angle(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id,
                                molecule->atoms()[2].id, &measurement) == 0);
-    assert(std::abs(measurement - *jlmol::analysis::angleDegrees(molecule->atoms()[0].position,
+    assert(std::abs(measurement - *molvantage::analysis::angleDegrees(molecule->atoms()[0].position,
                                                                  molecule->atoms()[1].position,
                                                                  molecule->atoms()[2].position)) < 1.0e-12);
-    assert(jlmol_measure_dihedral(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id,
+    assert(molvantage_measure_dihedral(firstObject, molecule->atoms()[0].id, molecule->atoms()[1].id,
                                   molecule->atoms()[2].id, molecule->atoms()[7].id, &measurement) == 0);
-    assert(std::abs(measurement - *jlmol::analysis::dihedralDegrees(molecule->atoms()[0].position,
+    assert(std::abs(measurement - *molvantage::analysis::dihedralDegrees(molecule->atoms()[0].position,
                                                                     molecule->atoms()[1].position,
                                                                     molecule->atoms()[2].position,
                                                                     molecule->atoms()[7].position)) < 1.0e-12);
-    assert(jlmol_radius_of_gyration(firstObject, &measurement) == 0);
+    assert(molvantage_radius_of_gyration(firstObject, &measurement) == 0);
     assert(measurement > 0.0);
 
-    const auto protein = jlmol::Molecule::load(std::filesystem::path(argv[2]));
+    const auto protein = molvantage::Molecule::load(std::filesystem::path(argv[2]));
     assert(protein.atoms().size() == 327);
     assert(protein.bonds().size() > 300);
     assert(protein.radius() > 10.0F);
@@ -130,37 +130,37 @@ int main(int argc, char** argv) {
     std::size_t helixCAlpha = 0;
     std::size_t sheetCAlpha = 0;
     for (const auto& atom : protein.atoms()) {
-        if (atom.name == "CA" && atom.secondaryStructure == jlmol::SecondaryStructure::Helix) ++helixCAlpha;
-        if (atom.name == "CA" && atom.secondaryStructure == jlmol::SecondaryStructure::Sheet) ++sheetCAlpha;
+        if (atom.name == "CA" && atom.secondaryStructure == molvantage::SecondaryStructure::Helix) ++helixCAlpha;
+        if (atom.name == "CA" && atom.secondaryStructure == molvantage::SecondaryStructure::Sheet) ++sheetCAlpha;
     }
     assert(helixCAlpha == 21);
     assert(sheetCAlpha == 8);
 
-    const auto water = std::make_shared<jlmol::Molecule>(jlmol::Molecule::load(std::filesystem::path(argv[3])));
+    const auto water = std::make_shared<molvantage::Molecule>(molvantage::Molecule::load(std::filesystem::path(argv[3])));
     assert(water->atoms().size() == 3);
     assert(water->bonds().size() == 2);
     const auto waterId = scene.addMolecule(water);
     double opacity = 0.0;
-    assert(jlmol_object_opacity(firstObject, &opacity) == 0 && opacity == 1.0);
+    assert(molvantage_object_opacity(firstObject, &opacity) == 0 && opacity == 1.0);
     const auto generation = scene.generation();
-    assert(jlmol_set_object_opacity(firstObject, 0.35) == 0);
+    assert(molvantage_set_object_opacity(firstObject, 0.35) == 0);
     assert(scene.generation() > generation);
     assert(scene.objectOpacity(firstObject) == 0.35);
     assert(scene.objectOpacity(waterId) == 1.0);
-    assert(jlmol_set_object_opacity(firstObject, std::numeric_limits<double>::quiet_NaN()) != 0);
-    assert(jlmol_set_object_opacity(firstObject, -0.1) != 0);
-    assert(jlmol_set_object_opacity(firstObject, 1.1) != 0);
-    assert(jlmol_object_opacity(firstObject, &opacity) == 0 && opacity == 0.35);
-    assert(jlmol_set_object_opacity(firstObject, 0.0) == 0);
-    assert(jlmol_object_visible(firstObject) == 1);
+    assert(molvantage_set_object_opacity(firstObject, std::numeric_limits<double>::quiet_NaN()) != 0);
+    assert(molvantage_set_object_opacity(firstObject, -0.1) != 0);
+    assert(molvantage_set_object_opacity(firstObject, 1.1) != 0);
+    assert(molvantage_object_opacity(firstObject, &opacity) == 0 && opacity == 0.35);
+    assert(molvantage_set_object_opacity(firstObject, 0.0) == 0);
+    assert(molvantage_object_visible(firstObject) == 1);
     assert(scene.selectedObjectId() == firstObject);
     assert(scene.objectCount() == 2);
     assert(scene.activeObjectId() == waterId);
     assert(scene.setObjectVisible(firstObject, false));
     assert(!scene.objectVisible(firstObject));
-    assert(scene.setRepresentation(firstObject, jlmol::Representation::Lines));
-    assert(scene.representation(firstObject) == jlmol::Representation::Lines);
-    assert(scene.representation(waterId) == jlmol::Representation::SpaceFilling);
+    assert(scene.setRepresentation(firstObject, molvantage::Representation::Lines));
+    assert(scene.representation(firstObject) == molvantage::Representation::Lines);
+    assert(scene.representation(waterId) == molvantage::Representation::SpaceFilling);
     scene.selectAtom(waterId, water->atoms().front().id);
     assert(scene.selectedObjectId() == waterId);
     assert(scene.selectedAtom()->element == "O");
@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
     assert(scene.selectedAtomId() == water->atoms()[1].id);
     scene.extendAtomSelection(waterId, water->atoms()[2].id);
     assert(scene.selectedAtoms().size() == 3);
-    assert(std::abs(jlmol::analysis::radiusOfGyration(*water) - 0.3135274256) < 1.0e-8);
+    assert(std::abs(molvantage::analysis::radiusOfGyration(*water) - 0.3135274256) < 1.0e-8);
     assert(scene.closeObject(waterId));
     assert(scene.objectCount() == 1);
     assert(scene.activeObjectId() == firstObject);
@@ -181,12 +181,12 @@ int main(int argc, char** argv) {
     assert(shiftedSelection.front() == 2);
     assert(shiftedSelection.back() == 5);
 
-    const auto cif = jlmol::Molecule::load(std::filesystem::path(argv[4]));
+    const auto cif = molvantage::Molecule::load(std::filesystem::path(argv[4]));
     assert(cif.atoms().size() == 4);
     assert(!cif.bonds().empty());
-    const auto annotated = jlmol::Molecule::load(argv[5]);
+    const auto annotated = molvantage::Molecule::load(argv[5]);
     assert(annotated.atoms().size() == 6);
-    using Structure = jlmol::SecondaryStructure;
+    using Structure = molvantage::SecondaryStructure;
     const std::array expected{Structure::Helix, Structure::Helix, Structure::Sheet,
                               Structure::Sheet, Structure::Coil, Structure::Coil};
     for (std::size_t i = 0; i < expected.size(); ++i) {
@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
     assert(annotatedRibbon.size() == 24);
     assert(annotatedRibbon.front().secondaryStructure == Structure::Helix);
     assert(annotatedRibbon.back().secondaryStructure == Structure::Sheet);
-    jlmol_set_active_scene(nullptr);
+    molvantage_set_active_scene(nullptr);
 
     std::cout << "native core tests passed\n";
     return 0;

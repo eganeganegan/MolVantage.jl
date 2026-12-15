@@ -7,17 +7,17 @@
 #include <QStandardPaths>
 #include <string>
 
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
 #  include <julia.h>
 JULIA_DEFINE_FAST_TLS
 #endif
 
-namespace jlmol {
+namespace molvantage {
 
 JuliaRuntime::~JuliaRuntime() { shutdown(); }
 
 bool JuliaRuntime::initialize(QString* error) {
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
     if (available_) return true;
     try {
         const auto paths = applicationPaths();
@@ -31,7 +31,7 @@ bool JuliaRuntime::initialize(QString* error) {
                 const auto data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
                 const auto depot = QDir(data).filePath(QStringLiteral("julia-depot"));
                 if (data.isEmpty() || !QDir().mkpath(depot)) {
-                    if (error) *error = QStringLiteral("Could not create the JlMol Julia depot at %1.").arg(depot);
+                    if (error) *error = QStringLiteral("Could not create the MolVantage Julia depot at %1.").arg(depot);
                     return false;
                 }
                 // The trailing separator keeps Julia's bundled system depots available.
@@ -41,35 +41,35 @@ bool JuliaRuntime::initialize(QString* error) {
                 qputenv("JULIA_LOAD_PATH", QByteArray("@") + QDir::listSeparator().toLatin1() + "@stdlib");
             }
         }
-        qputenv("JLMOL_CORE_LIBRARY", paths.coreLibrary.toUtf8());
+        qputenv("MOLVANTAGE_CORE_LIBRARY", paths.coreLibrary.toUtf8());
         qputenv("JULIA_PROJECT", paths.project.toUtf8());
         const auto juliaBin = paths.juliaBin.toUtf8();
         jl_init_with_image_file(juliaBin.constData(), nullptr);
         ownsRuntime_ = true;
         const char* bootstrap = R"JULIA(
-            module JlMolSession end
-            module JlMolAnalysisSession end
-            function __jlmol_plugin__(operation::String, argument::String, item::String)
+            module MolVantageSession end
+            module MolVantageAnalysisSession end
+            function __molvantage_plugin__(operation::String, argument::String, item::String)
                 try
-                    package = Base.require(Main, :JlMol)
+                    package = Base.require(Main, :MolVantage)
                     return Base.invokelatest(getproperty(package, :_plugin_request), operation, argument, item)::Vector{String}
                 catch exception
                     return sprint(showerror, exception)
                 end
             end
-            function __jlmol_series__(source::String)
+            function __molvantage_series__(source::String)
                 try
-                    return Base.include_string(Main.JlMolAnalysisSession, source, "JlMol analysis")::Vector{Float64}
+                    return Base.include_string(Main.MolVantageAnalysisSession, source, "MolVantage analysis")::Vector{Float64}
                 catch exception
                     return sprint(showerror, exception)
                 end
             end
-            function __jlmol_eval__(source::String)
+            function __molvantage_eval__(source::String)
                 stream = Pipe()
                 try
                     value = redirect_stdout(stream) do
                         redirect_stderr(stream) do
-                            Base.include_string(Main.JlMolSession, source, "JlMol console")
+                            Base.include_string(Main.MolVantageSession, source, "MolVantage console")
                         end
                     end
                     close(stream.in)
@@ -106,13 +106,13 @@ bool JuliaRuntime::initialize(QString* error) {
 }
 
 QString JuliaRuntime::evaluate(const QString& source) {
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
     std::scoped_lock lock(evaluationMutex_);
     if (!available_) return QStringLiteral("Julia is not available.");
     const QByteArray utf8 = source.toUtf8();
     jl_value_t* argument = jl_cstr_to_string(utf8.constData());
     JL_GC_PUSH1(&argument);
-    jl_value_t* evaluator = jl_get_function(jl_main_module, "__jlmol_eval__");
+    jl_value_t* evaluator = jl_get_function(jl_main_module, "__molvantage_eval__");
     jl_value_t* result = evaluator ? jl_call1(evaluator, argument) : nullptr;
     QString output;
     if (jl_exception_occurred()) {
@@ -133,7 +133,7 @@ QString JuliaRuntime::evaluate(const QString& source) {
 }
 
 NumericSeries JuliaRuntime::evaluateSeries(const QString& source) {
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
     std::scoped_lock lock(evaluationMutex_);
     if (!available_) return {{}, QStringLiteral("Julia is not available.")};
     const auto utf8 = source.toUtf8();
@@ -142,7 +142,7 @@ NumericSeries JuliaRuntime::evaluateSeries(const QString& source) {
     JL_GC_PUSH2(&argument, &result);
     NumericSeries series;
     try {
-        auto* evaluator = jl_get_function(jl_main_module, "__jlmol_series__");
+        auto* evaluator = jl_get_function(jl_main_module, "__molvantage_series__");
         result = evaluator ? jl_call1(evaluator, argument) : nullptr;
         if (!result || jl_exception_occurred()) {
             series.error = QStringLiteral("Julia analysis did not return a result.");
@@ -173,7 +173,7 @@ NumericSeries JuliaRuntime::evaluateSeries(const QString& source) {
 }
 
 PluginResponse JuliaRuntime::pluginRequest(const QString& operation, const QString& argument, const QString& item) {
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
     std::scoped_lock lock(evaluationMutex_);
     if (!available_) return {{}, QStringLiteral("Julia is not available.")};
     const auto request = operation.toUtf8();
@@ -189,7 +189,7 @@ PluginResponse JuliaRuntime::pluginRequest(const QString& operation, const QStri
         op = jl_pchar_to_string(request.constData(), request.size());
         arg = jl_pchar_to_string(target.constData(), target.size());
         key = jl_pchar_to_string(detail.constData(), detail.size());
-        auto* evaluator = jl_get_function(jl_main_module, "__jlmol_plugin__");
+        auto* evaluator = jl_get_function(jl_main_module, "__molvantage_plugin__");
         result = evaluator ? jl_call3(evaluator, op, arg, key) : nullptr;
         const auto decode = [](jl_value_t* string) {
             return QString::fromUtf8(jl_string_ptr(string), static_cast<qsizetype>(jl_string_len(string)));
@@ -226,7 +226,7 @@ PluginResponse JuliaRuntime::pluginRequest(const QString& operation, const QStri
 }
 
 void JuliaRuntime::shutdown() {
-#if defined(JLMOL_HAS_JULIA)
+#if defined(MOLVANTAGE_HAS_JULIA)
     if (ownsRuntime_) {
         available_ = false;
         jl_atexit_hook(0);
@@ -235,5 +235,5 @@ void JuliaRuntime::shutdown() {
 #endif
 }
 
-} // namespace jlmol
+} // namespace molvantage
 

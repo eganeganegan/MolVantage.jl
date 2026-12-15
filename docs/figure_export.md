@@ -22,6 +22,6 @@ Select a visible structure with an attached trajectory, then choose **File > Exp
 From the repository root after building on macOS, run the native export check.
 
 ```sh
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol \
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage \
   test/data/water.xyz --export-test test/data/water_analysis.xyz
 ```

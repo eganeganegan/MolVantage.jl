@@ -13,7 +13,7 @@
 
 #include <limits>
 
-namespace jlmol {
+namespace molvantage {
 
 TrajectoryPanel::TrajectoryPanel(std::shared_ptr<MolecularScene> scene, CommandDispatcher* dispatcher, QWidget* parent)
     : QWidget(parent), scene_(std::move(scene)), dispatcher_(dispatcher) {
@@ -140,4 +140,4 @@ void TrajectoryPanel::advance() {
     else play_->setChecked(false);
 }
 
-} // namespace jlmol
+} // namespace molvantage

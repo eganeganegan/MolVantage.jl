@@ -5,7 +5,7 @@
 #include <mutex>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 
 struct NumericSeries {
     std::vector<double> values;
@@ -40,5 +40,5 @@ private:
     std::mutex evaluationMutex_;
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

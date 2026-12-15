@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace jlmol {
+namespace molvantage {
 
 class CommandDispatcher final : public QObject {
     Q_OBJECT
@@ -73,5 +73,5 @@ private:
     QFutureWatcher<ReadResult<PreparedTrajectoryFrame>> frameWatcher_;
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

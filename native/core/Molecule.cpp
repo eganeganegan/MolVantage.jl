@@ -10,11 +10,11 @@
 #include <stdexcept>
 #include <unordered_map>
 
-#if defined(JLMOL_HAS_CHEMFILES)
+#if defined(MOLVANTAGE_HAS_CHEMFILES)
 #include <chemfiles.hpp>
 #endif
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 std::string trim(std::string value) {
@@ -173,7 +173,7 @@ void annotatePdbSecondaryStructure(const std::filesystem::path& path, std::vecto
 } // namespace
 
 Molecule Molecule::load(const std::filesystem::path& path) {
-#if defined(JLMOL_HAS_CHEMFILES)
+#if defined(MOLVANTAGE_HAS_CHEMFILES)
     try {
         auto extension = path.extension().string();
         for (auto& c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -516,5 +516,5 @@ std::string secondaryStructureName(SecondaryStructure structure) {
     return "coil";
 }
 
-} // namespace jlmol
+} // namespace molvantage
 

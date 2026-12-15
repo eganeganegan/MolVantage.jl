@@ -2,7 +2,7 @@
 
 #include <QString>
 
-namespace jlmol {
+namespace molvantage {
 
 struct ApplicationPaths {
     QString project;
@@ -13,4 +13,4 @@ struct ApplicationPaths {
 
 [[nodiscard]] ApplicationPaths applicationPaths();
 
-} // namespace jlmol
+} // namespace molvantage

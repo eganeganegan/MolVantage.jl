@@ -1,14 +1,14 @@
 # Architecture
 
-JlMol is split into a Qt desktop shell, an OpenGL viewport, a native molecular core, a C ABI, and a Julia package/runtime.
+MolVantage is split into a Qt desktop shell, an OpenGL viewport, a native molecular core, a C ABI, and a Julia package/runtime.
 
 ## Authoritative state
 
-`jlmol::MolecularScene` is the sole authority for loaded objects, the active object, per-object visibility and style, and selected atoms. Object IDs remain stable until their object is closed. Selections store an object ID and atom ID, which avoids collisions between structures. The GUI's command dispatcher and the Julia C wrappers both mutate that same scene. The Julia module deliberately exposes `ActiveStructure`, which contains an integer handle rather than a native pointer.
+`molvantage::MolecularScene` is the sole authority for loaded objects, the active object, per-object visibility and style, and selected atoms. Object IDs remain stable until their object is closed. Selections store an object ID and atom ID, which avoids collisions between structures. The GUI's command dispatcher and the Julia C wrappers both mutate that same scene. The Julia module deliberately exposes `ActiveStructure`, which contains an integer handle rather than a native pointer.
 
 The bridge registers a scene-change callback. Julia commands call the C ABI, the C ABI validates and mutates the scene, and the callback queues viewport and panel refreshes on Qt's GUI thread. Julia evaluation currently runs synchronously on the GUI thread; this is safe for the runtime and scene, but long-running work will temporarily block interaction. A later worker design must preserve Julia's thread-registration and Qt affinity requirements.
 
-The console and script editor share one embedded `JlMolSession` module, so imports, variables, functions, and molecular handles persist across both interfaces. Script documents remain Qt-owned text and are only passed to Julia when the user explicitly runs a selection or file.
+The console and script editor share one embedded `MolVantageSession` module, so imports, variables, functions, and molecular handles persist across both interfaces. Script documents remain Qt-owned text and are only passed to Julia when the user explicitly runs a selection or file.
 
 ## Rendering
 
@@ -46,5 +46,5 @@ Object Explorer children stay attached to their stable object IDs across frame, 
 
 ## Native ABI
 
-`native/bridge/JlMolAPI.h` defines ABI version 7, which adds per-atom RGB colors in topology order. The ABI also supports trajectory attachment, seek, frame metadata, and coordinate reads without seeking. Strings are UTF-8 and returned string pointers are thread-local and valid until the next string-returning call on the same thread. The application owns the scene and molecular objects; Julia closes objects by stable ID and never destroys native pointers. Measurement calls accept stable object and atom IDs and write validated results through explicit output pointers. The snapshot ABI copies xyz triples and IDs into caller-owned, capacity-checked arrays; indexed identity fields supply matching metadata. Snapshots are acquired synchronously on the GUI thread, where scene mutation and Julia evaluation are serialized. Background mutation will require an atomic snapshot protocol before it is enabled.
+`native/bridge/MolVantageAPI.h` defines ABI version 7, which adds per-atom RGB colors in topology order. The ABI also supports trajectory attachment, seek, frame metadata, and coordinate reads without seeking. Strings are UTF-8 and returned string pointers are thread-local and valid until the next string-returning call on the same thread. The application owns the scene and molecular objects; Julia closes objects by stable ID and never destroys native pointers. Measurement calls accept stable object and atom IDs and write validated results through explicit output pointers. The snapshot ABI copies xyz triples and IDs into caller-owned, capacity-checked arrays; indexed identity fields supply matching metadata. Snapshots are acquired synchronously on the GUI thread, where scene mutation and Julia evaluation are serialized. Background mutation will require an atomic snapshot protocol before it is enabled.
 

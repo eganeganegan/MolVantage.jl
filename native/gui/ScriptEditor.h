@@ -9,7 +9,7 @@ class QLineEdit;
 class QTabWidget;
 class QTextBrowser;
 
-namespace jlmol {
+namespace molvantage {
 
 class LineNumberArea;
 
@@ -73,4 +73,4 @@ private:
     int untitledCounter_{1};
 };
 
-} // namespace jlmol
+} // namespace molvantage

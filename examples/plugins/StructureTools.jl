@@ -1,6 +1,6 @@
 module StructureTools
 
-using JlMol
+using MolVantage
 
 const PLUGIN = PluginMetadata(:structure_tools, "Structure Tools", v"1.0.0";
                               description="Show space filling, summarize a structure, and color by distance from its center.")

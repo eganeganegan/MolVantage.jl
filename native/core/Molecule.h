@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 
 struct Vec3 {
     float x{};
@@ -87,5 +87,5 @@ private:
 [[nodiscard]] std::array<float, 3> secondaryStructureColor(SecondaryStructure structure) noexcept;
 [[nodiscard]] std::string secondaryStructureName(SecondaryStructure structure);
 
-} // namespace jlmol
+} // namespace molvantage
 

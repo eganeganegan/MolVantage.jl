@@ -1,4 +1,4 @@
-#include "bridge/JlMolAPI.h"
+#include "bridge/MolVantageAPI.h"
 #include "core/MolecularScene.h"
 
 #include <chemfiles.hpp>
@@ -21,12 +21,12 @@ constexpr std::size_t atomCount = 12; // Exercise the compressed coordinate path
 const std::array<const char*, 6> filenames{"test.xtc", "test.trr", "test.dcd", "variable.xyz", "topology.xyz", "rotated.xtc"};
 
 void checkApi(int status) {
-    if (status != 0) throw std::runtime_error(jlmol_get_last_error());
+    if (status != 0) throw std::runtime_error(molvantage_get_last_error());
 }
 
 struct TemporaryFiles {
     std::filesystem::path dir = std::filesystem::temp_directory_path() /
-        ("jlmol-trajectory-test-" + std::to_string(std::random_device{}()));
+        ("molvantage-trajectory-test-" + std::to_string(std::random_device{}()));
     TemporaryFiles() { check(std::filesystem::create_directory(dir), "Could not create trajectory test directory"); }
     ~TemporaryFiles() {
         std::error_code ignored;
@@ -50,7 +50,7 @@ chemfiles::Frame makeFrame(std::size_t step, bool full = true) {
     return frame;
 }
 
-#ifdef JLMOL_TEST_ROTATED_CELL_IMPORT
+#ifdef MOLVANTAGE_TEST_ROTATED_CELL_IMPORT
 void checkRotatedCell(const std::filesystem::path& path) {
     // Write two small XDR frames independently of Chemfiles, which otherwise
     // would reject the rotated box during test fixture construction as well.
@@ -77,7 +77,7 @@ void checkRotatedCell(const std::filesystem::path& path) {
         }
         check(file.good(), "Could not write the rotated XTC fixture");
     }
-    jlmol::Trajectory trajectory(path, 3);
+    molvantage::Trajectory trajectory(path, 3);
     check(trajectory.frameCount() == 2, "Wrong rotated XTC frame count");
     const auto frame = trajectory.readFrame(1);
     const auto& cell = frame->metadata.cell;
@@ -99,7 +99,7 @@ void checkRotatedCell(const std::filesystem::path& path) {
 int main() {
     try {
         TemporaryFiles files;
-#ifdef JLMOL_TEST_ROTATED_CELL_IMPORT
+#ifdef MOLVANTAGE_TEST_ROTATED_CELL_IMPORT
         checkRotatedCell(files.dir / filenames[5]);
 #endif
         const auto topology = files.dir / filenames[4];
@@ -107,18 +107,18 @@ int main() {
             chemfiles::Trajectory writer(topology.string(), 'w');
             writer.write(makeFrame(0));
         }
-        auto molecule = std::make_shared<jlmol::Molecule>(jlmol::Molecule::load(topology));
-        jlmol::MolecularScene scene;
+        auto molecule = std::make_shared<molvantage::Molecule>(molvantage::Molecule::load(topology));
+        molvantage::MolecularScene scene;
         const auto id = scene.addMolecule(molecule);
-        jlmol_set_active_scene(&scene);
+        molvantage_set_active_scene(&scene);
         check(scene.setObjectOpacity(id, 0.45), "Could not set opacity");
-        check(scene.setRepresentation(id, jlmol::Representation::SpaceFilling), "Could not set representation");
+        check(scene.setRepresentation(id, molvantage::Representation::SpaceFilling), "Could not set representation");
         scene.selectAtom(id, molecule->atoms().front().id);
 
         std::size_t count{}, index{};
         double time{};
         double cell[9]{};
-        check(jlmol_trajectory_state(id, &count, &index, &time, cell) == 0 && count == 0,
+        check(molvantage_trajectory_state(id, &count, &index, &time, cell) == 0 && count == 0,
               "A static structure should report no trajectory");
         for (std::size_t format = 0; format < 3; ++format) {
             const auto path = files.dir / filenames[format];
@@ -126,7 +126,7 @@ int main() {
                 chemfiles::Trajectory writer(path.string(), 'w');
                 for (std::size_t frame = 0; frame < frameCount; ++frame) writer.write(makeFrame(frame));
             }
-            checkApi(jlmol_attach_trajectory(id, path.string().c_str()));
+            checkApi(molvantage_attach_trajectory(id, path.string().c_str()));
             const auto trajectory = scene.object(id)->trajectory;
             check(trajectory->frameCount() == frameCount, "Wrong frame count");
             const auto first = trajectory->readFrame(0);
@@ -135,34 +135,34 @@ int main() {
             check(first != trajectory->readFrame(0), "The frame cache should evict older entries");
 
             double coordinates[atomCount * 3]{};
-            check(jlmol_copy_trajectory_frame(id, 11, coordinates, atomCount) == 0 && std::abs(coordinates[0] - 5.5) < 0.02,
+            check(molvantage_copy_trajectory_frame(id, 11, coordinates, atomCount) == 0 && std::abs(coordinates[0] - 5.5) < 0.02,
                   "Random access should return the expected coordinates in angstroms");
-            check(jlmol_copy_trajectory_frame(id, 11, coordinates, 2) != 0, "Accepted a too-small frame buffer");
+            check(molvantage_copy_trajectory_frame(id, 11, coordinates, 2) != 0, "Accepted a too-small frame buffer");
             check(scene.object(id)->frameIndex == 0, "A copied frame should not move the viewport");
             const auto beforeSeek = scene.object(id);
-            auto superseded = jlmol::MolecularScene::prepareTrajectoryFrame(*beforeSeek, 2);
-            checkApi(jlmol_set_trajectory_frame(id, 4));
+            auto superseded = molvantage::MolecularScene::prepareTrajectoryFrame(*beforeSeek, 2);
+            checkApi(molvantage_set_trajectory_frame(id, 4));
             check(!scene.applyTrajectoryFrame(*beforeSeek, 2, std::move(superseded)),
                   "A prepared frame overwrote a newer synchronous seek");
-            check(jlmol_trajectory_state(id, &count, &index, &time, cell) == 0 && count == frameCount && index == 4,
+            check(molvantage_trajectory_state(id, &count, &index, &time, cell) == 0 && count == frameCount && index == 4,
                   "Wrong displayed frame state");
             check(std::abs(cell[0] - 22.0) < 0.02 && std::abs(cell[4] - 21.0) < 0.02 &&
                   cell[6] < -3.7 && cell[8] > 21.5, "Wrong triclinic cell basis");
             check(format == 2 ? std::isnan(time) : std::abs(time - 8.0) < 0.001, "Unexpected trajectory time");
             const auto current = scene.object(id);
             check(std::abs(current->molecule->atoms()[0].position.x - 2.0) < 0.02, "Display did not seek");
-            check(current->opacity == 0.45 && current->representation == jlmol::Representation::SpaceFilling &&
+            check(current->opacity == 0.45 && current->representation == molvantage::Representation::SpaceFilling &&
                   current->molecule->bonds().size() == molecule->bonds().size(), "Frame seek changed structure styling or bonds");
             check(scene.selectedAtomId() == molecule->atoms().front().id &&
                   std::abs(scene.selectedAtom()->position.x - 2.0) < 0.02, "Selection did not follow its atom");
-            check(jlmol_set_trajectory_frame(id, frameCount) != 0 && scene.object(id)->molecule == current->molecule,
+            check(molvantage_set_trajectory_frame(id, frameCount) != 0 && scene.object(id)->molecule == current->molecule,
                   "An invalid seek changed the active frame");
             check(molecule->atoms()[0].position.x == 0.0F, "Frame seek mutated an earlier structure snapshot");
-            auto replacement = jlmol::MolecularScene::prepareTrajectoryAttachment(*current, path);
-            checkApi(jlmol_set_trajectory_frame(id, 6));
+            auto replacement = molvantage::MolecularScene::prepareTrajectoryAttachment(*current, path);
+            checkApi(molvantage_set_trajectory_frame(id, 6));
             check(scene.applyTrajectoryAttachment(*current, std::move(replacement)) && scene.object(id)->frameIndex == 0,
                   "Seeking the previous trajectory prevented a prepared attachment from installing");
-            auto supersededAttachment = jlmol::MolecularScene::prepareTrajectoryAttachment(*current, path);
+            auto supersededAttachment = molvantage::MolecularScene::prepareTrajectoryAttachment(*current, path);
             const auto installed = scene.object(id)->trajectory;
             check(!scene.applyTrajectoryAttachment(*current, std::move(supersededAttachment)) &&
                   scene.object(id)->trajectory == installed, "A stale attachment replaced a newer trajectory");
@@ -175,18 +175,18 @@ int main() {
             writer.write(makeFrame(0));
             writer.write(makeFrame(1, false));
         }
-        checkApi(jlmol_attach_trajectory(id, variable.string().c_str()));
+        checkApi(molvantage_attach_trajectory(id, variable.string().c_str()));
         const auto original = scene.object(id)->molecule;
         const auto oldTrajectory = scene.object(id)->trajectory;
-        check(jlmol_attach_trajectory(id, (files.dir / "missing.xtc").string().c_str()) != 0 &&
+        check(molvantage_attach_trajectory(id, (files.dir / "missing.xtc").string().c_str()) != 0 &&
               scene.object(id)->trajectory == oldTrajectory && scene.object(id)->molecule == original,
               "A failed replacement changed the current trajectory");
-        check(jlmol_set_trajectory_frame(id, 1) != 0 && scene.object(id)->molecule == original,
+        check(molvantage_set_trajectory_frame(id, 1) != 0 && scene.object(id)->molecule == original,
               "A frame with mismatched atom count changed the scene");
-        const auto mismatchedId = scene.addMolecule(std::make_shared<jlmol::Molecule>());
-        check(jlmol_attach_trajectory(mismatchedId, variable.string().c_str()) != 0 &&
+        const auto mismatchedId = scene.addMolecule(std::make_shared<molvantage::Molecule>());
+        check(molvantage_attach_trajectory(mismatchedId, variable.string().c_str()) != 0 &&
               !scene.object(mismatchedId)->trajectory, "An invalid topology accepted a trajectory");
-        jlmol_set_active_scene(nullptr);
+        molvantage_set_active_scene(nullptr);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

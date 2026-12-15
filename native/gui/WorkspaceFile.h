@@ -6,7 +6,7 @@
 #include <QByteArray>
 #include <QString>
 
-namespace jlmol {
+namespace molvantage {
 
 struct WorkspaceContactMap {
     double cutoff;
@@ -27,4 +27,4 @@ struct WorkspaceSettings {
 void writeWorkspace(const QString& path, const MolecularScene& scene, const WorkspaceSettings& settings);
 [[nodiscard]] WorkspaceSettings readWorkspace(const QString& path, MolecularScene& staged);
 
-} // namespace jlmol
+} // namespace molvantage

@@ -28,7 +28,7 @@ Use **Analysis > Contact Map** to calculate contacts for the displayed frame. Cl
 ## Julia
 
 ```julia
-using JlMol
+using MolVantage
 mol = loadstructure("topology.pdb")
 attachtrajectory!(mol, "simulation.xtc")
 trajectory_info(mol)                       # frames, frame, time_ps, cell
@@ -53,7 +53,7 @@ The bundled reader preserves rotated orthogonal boxes as full cell matrices. Its
 From the repository root after building, open the water topology and attach its three-frame XYZ trajectory in the GUI. To run the native timeline and framebuffer check on macOS:
 
 ```sh
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol \
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage \
   test/data/water.xyz --trajectory-test test/data/water_trajectory.xyz
 ```
 
@@ -62,6 +62,6 @@ CTest also generates XTC, TRR, and DCD trajectories and verifies random access, 
 To try the linked plots, open `test/data/water.xyz` and attach `test/data/water_analysis.xyz`. Turn **Align** off to see the oxygen move while both hydrogens stay still. Use stride 1 to see all three frames on the PCA scatter. The native integration check exercises this example:
 
 ```sh
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol \
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage \
   test/data/water.xyz --linked-analysis-test test/data/water_analysis.xyz
 ```

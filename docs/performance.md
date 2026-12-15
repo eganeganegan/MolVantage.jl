@@ -1,11 +1,11 @@
 # Performance benchmark
 
-Build JlMol and run the benchmark in a native OpenGL window. On macOS, run from the repository root.
+Build MolVantage and run the benchmark in a native OpenGL window. On macOS, run from the repository root.
 
 ```sh
 cmake --preset dev
 cmake --build --preset dev -j 8
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol --benchmark
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage --benchmark
 ```
 
 The benchmark generates temporary structures with 1,000, 10,000, and 100,000 atoms, arranged on a grid with explicit bonds and ten atoms per residue. Each structure has eight XYZ frames. The benchmark fixes the initial window size, isolates GUI settings, and reports the actual viewport dimensions and device scale. It uses ball-and-stick rendering and reports tab-separated results.

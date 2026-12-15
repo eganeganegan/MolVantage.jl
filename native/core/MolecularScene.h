@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 
 enum class Representation { BallAndStick, SpaceFilling, Points, Lines, CAlphaTrace, Backbone, Cartoon, Ribbon };
 enum class ColorScheme { Element, Chain, Residue, SecondaryStructure, Custom, Sequence };
@@ -110,4 +110,4 @@ private:
 [[nodiscard]] std::string toString(ColorScheme scheme);
 [[nodiscard]] std::optional<ColorScheme> colorSchemeFromString(const std::string& value);
 
-} // namespace jlmol
+} // namespace molvantage

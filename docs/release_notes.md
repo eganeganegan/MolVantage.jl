@@ -1,6 +1,6 @@
-# JlMol 0.1.0
+# MolVantage 0.1.0
 
-JlMol brings molecular visualization and an embedded Julia session into one desktop app. The viewport, console, and scripts share the same molecular scene.
+MolVantage brings molecular visualization and an embedded Julia session into one desktop app. The viewport, console, and scripts share the same molecular scene.
 
 - Render protein helices as ribbons and beta strands as arrows. Orbit with fractional pointer motion, zoom with a wheel or trackpad, and color by secondary structure or residue sequence.
 - Open common structure formats through Chemfiles and play XTC, TRR, DCD, and multi-frame XYZ trajectories. Seek to an RMSD or PCA point, or select an atom from an RMSF plot or contact map.

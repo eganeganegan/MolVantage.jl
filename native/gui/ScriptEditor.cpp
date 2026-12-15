@@ -25,7 +25,7 @@
 
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 class JuliaHighlighter final : public QSyntaxHighlighter {
@@ -394,4 +394,4 @@ bool ScriptEditor::maybeSaveAll() {
     return true;
 }
 
-} // namespace jlmol
+} // namespace molvantage

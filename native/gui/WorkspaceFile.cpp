@@ -12,12 +12,12 @@
 #include <limits>
 #include <stdexcept>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr qint64 maxFileBytes = 128 * 1024 * 1024;
 constexpr int formatVersion = 1;
-const auto formatName = QStringLiteral("jlmol-workspace");
+const auto formatName = QStringLiteral("molvantage-workspace");
 const QStringList metrics{QStringLiteral("rmsd"), QStringLiteral("rmsf"), QStringLiteral("pca")};
 const QStringList labels{QStringLiteral("none"), QStringLiteral("atoms"), QStringLiteral("residues")};
 const QStringList lighting{QStringLiteral("standard"), QStringLiteral("soft"), QStringLiteral("flat")};
@@ -278,7 +278,10 @@ WorkspaceSettings readWorkspace(const QString& path, MolecularScene& staged) {
     const auto doc = QJsonDocument::fromJson(bytes, &error);
     if (error.error != QJsonParseError::NoError) fail(QStringLiteral("Invalid workspace JSON: %1").arg(error.errorString()));
     const auto root = doc.object();
-    if (root["format"].toString() != formatName) fail(QStringLiteral("This is not a JlMol workspace."));
+    const auto format = root["format"].toString();
+    if (format != formatName && format != QStringLiteral("jlmol-workspace")) {
+        fail(QStringLiteral("This is not a MolVantage workspace."));
+    }
     if (root["version"].toInteger() != formatVersion) fail(QStringLiteral("This workspace format version is unsupported."));
 
     WorkspaceSettings settings{};
@@ -319,4 +322,4 @@ WorkspaceSettings readWorkspace(const QString& path, MolecularScene& staged) {
     return settings;
 }
 
-} // namespace jlmol
+} // namespace molvantage

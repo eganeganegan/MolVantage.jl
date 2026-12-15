@@ -5,7 +5,7 @@
 #include <memory>
 #include <optional>
 
-namespace jlmol {
+namespace molvantage {
 
 struct FrameMetadata {
     // Cell basis vectors in consecutive triples, in angstroms. Zero means no cell.
@@ -34,4 +34,4 @@ private:
     std::size_t frameCount_{};
 };
 
-} // namespace jlmol
+} // namespace molvantage

@@ -1,4 +1,4 @@
-"""Run the bundled JlMol checks from an installed or extracted package."""
+"""Run the bundled MolVantage checks from an installed or extracted package."""
 
 from __future__ import annotations
 
@@ -56,8 +56,8 @@ def verify_linux_libraries(executable: Path, root: Path, environment: dict[str, 
         if location == "not found":
             raise RuntimeError(f"Unresolved library: {library}")
         if library.startswith("libjulia"):
-            expected = root / "lib/jlmol/Julia/lib"
-        elif library.startswith(("libjlmol_core", "libQt6")):
+            expected = root / "lib/molvantage/Julia/lib"
+        elif library.startswith(("libmolvantage_core", "libQt6")):
             expected = root / "lib"
         else:
             continue
@@ -69,17 +69,17 @@ def verify_linux_libraries(executable: Path, root: Path, environment: dict[str, 
 def verify(root: Path, software_opengl_dll: Path | None = None) -> None:
     if sys.platform == "darwin":
         contents = root / "Contents"
-        project = contents / "Resources/jlmol"
-        executable = contents / "MacOS/jlmol"
-        runtime_files = ("Contents/Frameworks/libjlmol_core.dylib", "Contents/Resources/Julia/bin/julia")
+        project = contents / "Resources/molvantage"
+        executable = contents / "MacOS/molvantage"
+        runtime_files = ("Contents/Frameworks/libmolvantage_core.dylib", "Contents/Resources/Julia/bin/julia")
     elif os.name == "nt":
-        project = root / "share/jlmol"
-        executable = root / "bin/jlmol.exe"
-        runtime_files = ("bin/jlmol_core.dll", "bin/julia.exe", "bin/libjulia.dll")
+        project = root / "share/molvantage"
+        executable = root / "bin/molvantage.exe"
+        runtime_files = ("bin/molvantage_core.dll", "bin/julia.exe", "bin/libjulia.dll")
     else:
-        project = root / "share/jlmol"
-        executable = root / "bin/jlmol"
-        runtime_files = ("lib/libjlmol_core.so", "lib/jlmol/Julia/bin/julia")
+        project = root / "share/molvantage"
+        executable = root / "bin/molvantage"
+        runtime_files = ("lib/libmolvantage_core.so", "lib/molvantage/Julia/bin/julia")
 
     crambin = project / "resources/1CRN.pdb"
     water = project / "test/data/water.xyz"
@@ -89,7 +89,7 @@ def verify(root: Path, software_opengl_dll: Path | None = None) -> None:
         if not path.is_file():
             raise FileNotFoundError(f"Missing package file: {path}")
 
-    with tempfile.TemporaryDirectory(prefix="JlMol clean home ") as temporary:
+    with tempfile.TemporaryDirectory(prefix="MolVantage clean home ") as temporary:
         home = Path(temporary)
         environment = launch_environment(home, software_opengl_dll)
         if sys.platform.startswith("linux"):

@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <unordered_set>
 
-namespace jlmol {
+namespace molvantage {
 
 ContactMapWidget::ContactMapWidget(QWidget* parent) : QWidget(parent) {
     setAccessibleName(QStringLiteral("Atom contact map"));
@@ -103,4 +103,4 @@ bool ContactMapWidget::event(QEvent* event) {
     return QWidget::event(event);
 }
 
-} // namespace jlmol
+} // namespace molvantage

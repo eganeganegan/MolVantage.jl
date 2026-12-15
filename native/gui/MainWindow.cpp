@@ -1,7 +1,7 @@
 #include "gui/MainWindow.h"
 #include "app/ApplicationPaths.h"
 
-#include "bridge/JlMolAPI.h"
+#include "bridge/MolVantageAPI.h"
 #include "core/Analysis.h"
 #include "gui/ContactMapWidget.h"
 #include "gui/FigureExport.h"
@@ -61,7 +61,7 @@
 #include <limits>
 #include <unordered_map>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr int objectIdRole = Qt::UserRole;
@@ -184,8 +184,8 @@ QString chooseExportPath(QWidget* parent, const QString& title, const QString& f
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), scene_(std::make_shared<MolecularScene>()), dispatcher_(new CommandDispatcher(scene_, this)) {
-    setObjectName(QStringLiteral("JlMolMainWindow"));
-    setWindowTitle(QStringLiteral("JlMol: Julia-Powered Molecular Visualization Workstation"));
+    setObjectName(QStringLiteral("MolVantageMainWindow"));
+    setWindowTitle(QStringLiteral("MolVantage: Julia-Powered Molecular Visualization Workstation"));
     resize(1380, 900);
     setAcceptDrops(true);
 
@@ -218,8 +218,8 @@ MainWindow::MainWindow(QWidget* parent)
     connect(viewport_, &MolecularViewport::atomPicked, this,
             [this](ObjectId objectId, std::uint64_t atomId, bool extend) { dispatcher_->selectAtom(objectId, atomId, extend); });
 
-    jlmol_set_active_scene(scene_.get());
-    jlmol_set_scene_changed_callback(&MainWindow::bridgeSceneChanged, this);
+    molvantage_set_active_scene(scene_.get());
+    molvantage_set_scene_changed_callback(&MainWindow::bridgeSceneChanged, this);
     QString juliaError;
     if (!juliaRuntime_.initialize(&juliaError)) {
         statusBar()->showMessage(juliaError, 8000);
@@ -233,8 +233,8 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 MainWindow::~MainWindow() {
-    jlmol_set_scene_changed_callback(nullptr, nullptr);
-    jlmol_set_active_scene(nullptr);
+    molvantage_set_scene_changed_callback(nullptr, nullptr);
+    molvantage_set_active_scene(nullptr);
 }
 
 void MainWindow::createDocks() {
@@ -671,9 +671,9 @@ bool MainWindow::showAlignment(ObjectId referenceId, bool reveal) {
     const auto active = scene_->activeObjectId();
     if (!active) return false;
     const auto output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\nlet mobile = JlMol.ActiveStructure(UInt64(%1)), reference = JlMol.ActiveStructure(UInt64(%2))\n"
-        "fit = JlMol.alignstructures(mobile, reference)\n"
-        "raw = JlMol.rmsd(mobile, reference; align=false)\n"
+        "using MolVantage\nlet mobile = MolVantage.ActiveStructure(UInt64(%1)), reference = MolVantage.ActiveStructure(UInt64(%2))\n"
+        "fit = MolVantage.alignstructures(mobile, reference)\n"
+        "raw = MolVantage.rmsd(mobile, reference; align=false)\n"
         "println(\"Matched atoms: \", length(fit.mobile_ids))\n"
         "println(\"RMSD before alignment: \", round(raw; digits=6), \" Å\")\n"
         "println(\"RMSD after alignment: \", round(fit.rmsd; digits=6), \" Å\")\n"
@@ -696,15 +696,15 @@ bool MainWindow::showContactMap(double cutoff, bool cAlphaOnly, std::optional<st
     if (!object) return false;
     const auto frame = mapFrame.value_or(object->frameIndex);
     const auto coordinates = frame == object->frameIndex ? QStringLiteral("data.coordinates") :
-        QStringLiteral("JlMol.trajectory_frame(JlMol.ActiveStructure(UInt64(%1)), %2)").arg(*active).arg(frame + 1);
+        QStringLiteral("MolVantage.trajectory_frame(MolVantage.ActiveStructure(UInt64(%1)), %2)").arg(*active).arg(frame + 1);
     // A returned Julia string avoids filling the redirected stdout pipe with matrix data.
     const auto output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\nlet data = JlMol.snapshot(JlMol.ActiveStructure(UInt64(%1)))\n"
+        "using MolVantage\nlet data = MolVantage.snapshot(MolVantage.ActiveStructure(UInt64(%1)))\n"
         "indices = %2\n"
         "isempty(indices) && error(\"No atoms match this contact-map selection\")\n"
         "length(indices) <= 1024 || error(\"GUI contact maps support up to 1024 atoms; choose C-alpha atoms or use the Julia API\")\n"
         "points = %4\n"
-        "map = JlMol.contactmap(points[:, indices]; cutoff=%3)\n"
+        "map = MolVantage.contactmap(points[:, indices]; cutoff=%3)\n"
         "join([join(data.atom_ids[indices], \",\"); [join(ifelse.(map[i, :], \"1\", \"0\")) for i in axes(map, 1)]], \"\\n\")\n"
         "end").arg(*active)
         .arg(cAlphaOnly ? QStringLiteral("findall(==(\"CA\"), data.atom_names)")
@@ -793,7 +793,7 @@ bool MainWindow::runIntegrationSelfTest(QString* report) {
     sourcePath.replace(QStringLiteral("\\"), QStringLiteral("\\\\"));
     sourcePath.replace(QStringLiteral("\""), QStringLiteral("\\\""));
     const QString output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\n"
+        "using MolVantage\n"
         "mol = active_structure()\n"
         "copy = loadstructure(\"%1\")\n"
         "before = length(structures())\n"
@@ -990,7 +990,7 @@ bool MainWindow::runGraphicsSelfTest(QString* report) {
         .arg(orbitPassed ? QStringLiteral("passed") : QStringLiteral("failed"),
              zoomPassed ? QStringLiteral("passed") : QStringLiteral("failed")).arg(zoomUpdates);
     passed &= orbitPassed && zoomPassed;
-    const auto snapshotPath = qEnvironmentVariable("JLMOL_GRAPHICS_SNAPSHOT");
+    const auto snapshotPath = qEnvironmentVariable("MOLVANTAGE_GRAPHICS_SNAPSHOT");
     if (!snapshotPath.isEmpty()) {
         const bool saved = zoomed.save(snapshotPath);
         checks << QStringLiteral("Cartoon preview: %1").arg(saved ? snapshotPath : QStringLiteral("could not save"));
@@ -1100,7 +1100,7 @@ bool MainWindow::runTrajectorySelfTest(const QString& path, QString* report) {
     viewport_->setMaximumSize(viewportMaximum);
 
     const auto script = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\n"
+        "using MolVantage\n"
         "mol = active_structure()\n"
         "@assert trajectory_info(mol) == (frames=3, frame=3, time_ps=nothing, cell=nothing)\n"
         "@assert trajectory_frame(mol, 1)[1,1] == 0\n"
@@ -1354,7 +1354,7 @@ bool MainWindow::runExportSelfTest(const QString& trajectory, QString* report) {
         return fail(QStringLiteral("Open the water topology and analysis trajectory fixtures."));
     }
     QTemporaryDir temporary;
-    const auto requestedDirectory = qEnvironmentVariable("JLMOL_EXPORT_TEST_DIR");
+    const auto requestedDirectory = qEnvironmentVariable("MOLVANTAGE_EXPORT_TEST_DIR");
     const QDir output(requestedDirectory.isEmpty() ? temporary.path() : requestedDirectory);
     if (!output.exists()) return fail(QStringLiteral("The test export directory does not exist."));
 
@@ -1459,7 +1459,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     }
     dispatcher_->closeObject(*initial);
     QString message;
-    const auto emptyProject = original + QStringLiteral("empty.jlmol");
+    const auto emptyProject = original + QStringLiteral("empty.molvantage");
     if (!saveWorkspace(emptyProject, message) || !openWorkspace(emptyProject, message)) return fail(message);
     if (scene_->objectCount() != 0) return fail(QStringLiteral("Empty workspace unexpectedly contains structures."));
     if (!openStructure(topology) || !attachTrajectory(frames)) return fail(QStringLiteral("Could not load the copied trajectory."));
@@ -1491,7 +1491,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     QCoreApplication::processEvents();
 
     const bool protectedInput = !saveWorkspace(topology, message) && message.contains(QStringLiteral("separate"));
-    if (!saveWorkspace(original + QStringLiteral("project.jlmol"), message)) return fail(message);
+    if (!saveWorkspace(original + QStringLiteral("project.molvantage"), message)) return fail(message);
     dispatcher_->setActiveObject(referenceId);
     viewport_->setViewPreset(ViewPreset::Top);
     viewport_->setOrthographic(false);
@@ -1502,7 +1502,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     trajectoryAnalysisDock_->hide();
     if (!parent.rename(QStringLiteral("original"), QStringLiteral("moved"))) return fail(QStringLiteral("Could not relocate the workspace."));
     const auto moved = parent.filePath(QStringLiteral("moved/"));
-    const auto project = moved + QStringLiteral("project.jlmol");
+    const auto project = moved + QStringLiteral("project.molvantage");
     if (!openWorkspace(project, message)) return fail(message);
     QCoreApplication::processEvents();
 
@@ -1529,8 +1529,21 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     if (!saved.open(QIODevice::ReadOnly)) return fail(QStringLiteral("Could not inspect the saved workspace."));
     auto invalid = QJsonDocument::fromJson(saved.readAll()).object();
     saved.close();
+    auto legacy = invalid;
+    legacy["format"] = QStringLiteral("jlmol-workspace");
+    QFile legacyFile(moved + QStringLiteral("legacy.jlmol"));
+    const auto legacyBytes = QJsonDocument(legacy).toJson();
+    if (!legacyFile.open(QIODevice::WriteOnly) || legacyFile.write(legacyBytes) != legacyBytes.size()) {
+        return fail(QStringLiteral("Could not prepare the legacy workspace."));
+    }
+    legacyFile.close();
+    MolecularScene legacyScene;
+    const auto legacySettings = readWorkspace(legacyFile.fileName(), legacyScene);
+    const bool legacyMatches = legacyScene.objectCount() == 2 && legacySettings.camera == camera &&
+        legacyScene.objects().front().frameIndex == 2;
+    if (!legacyMatches) return fail(QStringLiteral("The legacy workspace did not restore its scene and camera."));
     invalid["layout"] = QString::fromLatin1(QByteArray("invalid Qt layout").toBase64());
-    QFile malformed(moved + QStringLiteral("bad-layout.jlmol"));
+    QFile malformed(moved + QStringLiteral("bad-layout.molvantage"));
     const auto invalidBytes = QJsonDocument(invalid).toJson();
     if (!malformed.open(QIODevice::WriteOnly) || malformed.write(invalidBytes) != invalidBytes.size()) {
         return fail(QStringLiteral("Could not prepare the corrupt workspace."));
@@ -1547,7 +1560,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
         saveState(WorkspaceSettings::layoutVersion) == layout;
     if (!QFile::rename(movedFrames + QStringLiteral(".missing"), movedFrames)) return fail(QStringLiteral("Could not restore the trajectory fixture."));
 
-    const auto alignmentProject = moved + QStringLiteral("alignment.jlmol");
+    const auto alignmentProject = moved + QStringLiteral("alignment.molvantage");
     // The two hydrogens in the XYZ topology share the same atom identity. Use a PDB for alignment.
     const auto peptide = QFileInfo(source).dir().filePath(QStringLiteral("mini.pdb"));
     if (!openStructure(peptide)) return fail(QStringLiteral("Could not open the alignment reference fixture."));
@@ -1628,7 +1641,7 @@ void MainWindow::chooseTrajectory() {
 
 void MainWindow::chooseWorkspaceToOpen() {
     const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("Open Workspace"), {},
-                                                   QStringLiteral("JlMol workspaces (*.jlmol)"));
+                                                   QStringLiteral("MolVantage workspaces (*.molvantage *.jlmol)"));
     if (path.isEmpty()) return;
     QString message;
     if (!openWorkspace(path, message)) showError(message);
@@ -1636,9 +1649,9 @@ void MainWindow::chooseWorkspaceToOpen() {
 }
 
 void MainWindow::chooseWorkspaceToSave() {
-    QFileDialog dialog(this, QStringLiteral("Save Workspace"), {}, QStringLiteral("JlMol workspaces (*.jlmol)"));
+    QFileDialog dialog(this, QStringLiteral("Save Workspace"), {}, QStringLiteral("MolVantage workspaces (*.molvantage)"));
     dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(QStringLiteral("jlmol"));
+    dialog.setDefaultSuffix(QStringLiteral("molvantage"));
     if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) return;
     QString message;
     if (!saveWorkspace(dialog.selectedFiles().first(), message)) showError(message);
@@ -1945,7 +1958,7 @@ void MainWindow::updateInspector() {
 
 void MainWindow::showError(const QString& message) {
     statusBar()->showMessage(message, 10000);
-    QMessageBox::critical(this, QStringLiteral("JlMol"), message);
+    QMessageBox::critical(this, QStringLiteral("MolVantage"), message);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
@@ -1987,5 +2000,5 @@ void MainWindow::bridgeSceneChanged(void* userData) {
     }, Qt::QueuedConnection);
 }
 
-} // namespace jlmol
+} // namespace molvantage
 

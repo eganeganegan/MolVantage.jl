@@ -6,7 +6,7 @@
 #include <cctype>
 #include <stdexcept>
 
-namespace jlmol {
+namespace molvantage {
 
 void MolecularScene::setMolecule(std::shared_ptr<Molecule> molecule) {
     std::scoped_lock lock(mutex_);
@@ -438,4 +438,4 @@ std::optional<ColorScheme> colorSchemeFromString(const std::string& value) {
     return std::nullopt;
 }
 
-} // namespace jlmol
+} // namespace molvantage

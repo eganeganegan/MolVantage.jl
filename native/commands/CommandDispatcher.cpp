@@ -5,7 +5,7 @@
 #include <exception>
 #include <utility>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 template<typename Result, typename Read>
@@ -248,5 +248,5 @@ void CommandDispatcher::selectAtoms(ObjectId objectId, std::vector<std::uint64_t
     emit sceneChanged();
 }
 
-} // namespace jlmol
+} // namespace molvantage
 

@@ -1,5 +1,5 @@
 #include "gui/MainWindow.h"
-#include "bridge/JlMolAPI.h"
+#include "bridge/MolVantageAPI.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -15,10 +15,10 @@
 namespace {
 
 int runScientificReference() {
-    jlmol::MolecularScene scene;
-    jlmol_set_active_scene(&scene);
-    const auto clearScene = qScopeGuard([] { jlmol_set_active_scene(nullptr); });
-    jlmol::JuliaRuntime runtime;
+    molvantage::MolecularScene scene;
+    molvantage_set_active_scene(&scene);
+    const auto clearScene = qScopeGuard([] { molvantage_set_active_scene(nullptr); });
+    molvantage::JuliaRuntime runtime;
     QString error;
     if (!runtime.initialize(&error)) {
         qCritical().noquote() << error;
@@ -48,8 +48,8 @@ int main(int argc, char* argv[]) {
     if (scientificOnly) application = std::make_unique<QCoreApplication>(argc, argv);
     else application = std::make_unique<QApplication>(argc, argv);
     auto& app = *application;
-    QCoreApplication::setOrganizationName(QStringLiteral("JlMol"));
-    QCoreApplication::setApplicationName(QStringLiteral("JlMol"));
+    QCoreApplication::setOrganizationName(QStringLiteral("MolVantage"));
+    QCoreApplication::setApplicationName(QStringLiteral("MolVantage"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
 
     QCommandLineParser parser;
@@ -96,8 +96,14 @@ int main(int argc, char* argv[]) {
         if (!benchmarkSettings->isValid()) return 1;
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, benchmarkSettings->path());
+    } else {
+        QSettings settings;
+        if (settings.allKeys().isEmpty()) {
+            const QSettings previous(QStringLiteral("JlMol"), QStringLiteral("JlMol"));
+            for (const auto& key : previous.allKeys()) settings.setValue(key, previous.value(key));
+        }
     }
-    jlmol::MainWindow window;
+    molvantage::MainWindow window;
     const auto arguments = parser.positionalArguments();
     if (parser.isSet(benchmark)) window.resize(1200, 820);
     else if (!arguments.isEmpty()) window.openStructure(arguments.first());

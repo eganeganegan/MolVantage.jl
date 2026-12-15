@@ -8,14 +8,14 @@
 #include <mutex>
 #include <stdexcept>
 
-#ifdef JLMOL_HAS_CHEMFILES
+#ifdef MOLVANTAGE_HAS_CHEMFILES
 #include <chemfiles.hpp>
 #endif
 
-namespace jlmol {
+namespace molvantage {
 
 struct Trajectory::Reader {
-#ifdef JLMOL_HAS_CHEMFILES
+#ifdef MOLVANTAGE_HAS_CHEMFILES
     explicit Reader(const std::filesystem::path& path) : file(path.string()) {
         auto extension = path.extension().string();
         for (auto& c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -32,7 +32,7 @@ struct Trajectory::Reader {
 
 Trajectory::Trajectory(const std::filesystem::path& path, std::size_t atomCount)
     : path_(std::filesystem::absolute(path)), atomCount_(atomCount) {
-#ifdef JLMOL_HAS_CHEMFILES
+#ifdef MOLVANTAGE_HAS_CHEMFILES
     if (!atomCount_) throw std::invalid_argument("Load a topology with atoms before attaching a trajectory");
     reader_ = std::make_unique<Reader>(path_);
     frameCount_ = reader_->file.nsteps();
@@ -45,7 +45,7 @@ Trajectory::Trajectory(const std::filesystem::path& path, std::size_t atomCount)
 Trajectory::~Trajectory() = default;
 
 std::shared_ptr<const TrajectoryFrame> Trajectory::readFrame(std::size_t index) const {
-#ifdef JLMOL_HAS_CHEMFILES
+#ifdef MOLVANTAGE_HAS_CHEMFILES
     if (index >= frameCount_) throw std::out_of_range("Trajectory frame is out of range");
     auto& reader = *reader_;
     std::scoped_lock lock(reader.mutex);
@@ -104,4 +104,4 @@ std::shared_ptr<const TrajectoryFrame> Trajectory::readFrame(std::size_t index) 
 #endif
 }
 
-} // namespace jlmol
+} // namespace molvantage

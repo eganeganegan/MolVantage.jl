@@ -117,8 +117,8 @@ def collect(kit, version, sources, provider_files, output_dir, cache=None):
             bundle.writestr(zipfile.ZipInfo("manifest.json"), json.dumps(manifest, indent=2) + "\n")
             bundle.writestr(zipfile.ZipInfo("README.md"), f"""# Qt {version} source and license materials
 
-JlMol uses the Qt shared libraries under the GNU Lesser General Public License
-version 3. This companion archive applies to the {kit} build of JlMol.
+MolVantage uses the Qt shared libraries under the GNU Lesser General Public License
+version 3. This companion archive applies to the {kit} build of MolVantage.
 
 `sources/` contains the Qt module archives and any provider patches.
 `notices/` contains the license texts and third-party attributions from those

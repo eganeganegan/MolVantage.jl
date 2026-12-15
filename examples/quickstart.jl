@@ -1,6 +1,6 @@
-using JlMol
+using MolVantage
 
-sample_root = pkgdir(JlMol)
+sample_root = pkgdir(MolVantage)
 protein = loadstructure(joinpath(sample_root, "resources", "1CRN.pdb"))
 setrepresentation!(protein, :cartoon)
 colorby!(protein, :secondary_structure)
