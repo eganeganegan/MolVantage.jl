@@ -22,7 +22,7 @@
 class QPainter;
 class QXmlStreamWriter;
 
-namespace jlmol {
+namespace molvantage {
 
 enum class ViewPreset { Front, Back, Left, Right, Top, Bottom };
 enum class LabelMode { None, SelectedAtoms, SelectedResidues };
@@ -167,5 +167,5 @@ private:
     LightingPreset lighting_{LightingPreset::Standard};
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

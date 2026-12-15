@@ -4,7 +4,7 @@
 #include <QString>
 #include <functional>
 
-namespace jlmol {
+namespace molvantage {
 
 class MolecularViewport;
 
@@ -20,4 +20,4 @@ bool saveFigure(MolecularViewport& viewport, const QString& path, const FigureOp
 bool saveAnimatedPng(const QString& path, QSize pixels, int frameCount, int fps,
                      const std::function<QImage(int)>& renderFrame, QString& error);
 
-} // namespace jlmol
+} // namespace molvantage

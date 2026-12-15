@@ -1,5 +1,5 @@
-data_JLMOL
-_entry.id JLMOL
+data_MOLVANTAGE
+_entry.id MOLVANTAGE
 
 loop_
 _atom_site.group_PDB

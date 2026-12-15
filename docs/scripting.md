@@ -1,10 +1,10 @@
 # Julia scripting
 
-The docked console evaluates real Julia source in a persistent `JlMolSession` module. Variables and function definitions remain available between executions. Standard output, standard error, results, and stack traces are displayed in the console.
+The docked console evaluates real Julia source in a persistent `MolVantageSession` module. Variables and function definitions remain available between executions. Standard output, standard error, results, and stack traces are displayed in the console.
 
 ```julia
-using JlMol
-protein = loadstructure(joinpath(pkgdir(JlMol), "resources", "1CRN.pdb"))
+using MolVantage
+protein = loadstructure(joinpath(pkgdir(MolVantage), "resources", "1CRN.pdb"))
 atom_count(protein)
 setrepresentation!(protein, :cartoon)
 colorby!(protein, :secondary_structure)
@@ -42,15 +42,15 @@ The embedded session executes local Julia code with the app's permissions. Compu
 
 ## Script editor
 
-The Julia Script Editor dock provides multiple movable tabs, line numbers, Julia syntax highlighting, UTF-8 open/save/save-as, unsaved-change prompts, search/replace, and output display. `Ctrl+Return` runs the selection, or the whole file when no text is selected. `Ctrl+Shift+Return` always runs the whole file. Editor and console execution share the same persistent `JlMolSession` module.
+The Julia Script Editor dock provides multiple movable tabs, line numbers, Julia syntax highlighting, UTF-8 open/save/save-as, unsaved-change prompts, search/replace, and output display. `Ctrl+Return` runs the selection, or the whole file when no text is selected. `Ctrl+Shift+Return` always runs the whole file. Editor and console execution share the same persistent `MolVantageSession` module.
 
 In the console, Up and Down recall command history for single-line input.
 
 Run the bundled example from the console or open it in the editor. It loads crambin, calculates raw RMSD for a three-frame water trajectory, and leaves the protein active.
 
 ```julia
-using JlMol
-include(joinpath(pkgdir(JlMol), "examples", "quickstart.jl"))
+using MolVantage
+include(joinpath(pkgdir(MolVantage), "examples", "quickstart.jl"))
 ```
 
 See the [quickstart script](../examples/quickstart.jl) and [Julia API reference](api.md).

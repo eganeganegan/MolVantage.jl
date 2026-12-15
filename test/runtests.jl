@@ -1,15 +1,15 @@
 using Test
-using JlMol
+using MolVantage
 using LinearAlgebra
 
-@testset "JlMol Julia bridge" begin
-    @test JlMol.active_structure() isa JlMol.ActiveStructure
-    @test isempty(JlMol.structures())
+@testset "MolVantage Julia bridge" begin
+    @test MolVantage.active_structure() isa MolVantage.ActiveStructure
+    @test isempty(MolVantage.structures())
     # The standalone test process has no active GUI scene, but validates that the
     # package resolves the built C ABI and returns safe empty-state values.
-    @test JlMol.atom_count() == 0
-    @test JlMol.bond_count() == 0
-    @test JlMol.selected_atom() === nothing
+    @test MolVantage.atom_count() == 0
+    @test MolVantage.bond_count() == 0
+    @test MolVantage.selected_atom() === nothing
     @test_throws ErrorException snapshot()
     @test_throws ErrorException opacity()
     @test_throws ErrorException setopacity!(0.5)
@@ -38,29 +38,29 @@ end
     first = [0.0 10; 0 0; 0 0]
     second = first + [2.0 0; 0 0; 0 0]
     third = first + [4.0 0; 0 0; 0 0]
-    @test JlMol._rmsf((first, second, third)) ≈ [sqrt(8 / 3), 0]
-    @test JlMol._rmsf((first,)) == [0, 0]
-    @test JlMol._rmsf((first .+ 1e9, second .+ 1e9, third .+ 1e9)) ≈ [sqrt(8 / 3), 0]
-    @test_throws ArgumentError JlMol._rmsf(())
-    @test_throws ArgumentError JlMol._rmsf((first, zeros(3, 1)))
-    @test JlMol._trajectory_atom_indices(UInt64[11, 12, 13], [13, 11]) == [3, 1]
-    @test_throws ArgumentError JlMol._trajectory_atom_indices(UInt64[11, 12], [11, 11])
-    @test_throws ArgumentError JlMol._trajectory_atom_indices(UInt64[11, 12], [13])
-    @test_throws ArgumentError JlMol._trajectory_atom_indices(UInt64[11, 12], Int[])
+    @test MolVantage._rmsf((first, second, third)) ≈ [sqrt(8 / 3), 0]
+    @test MolVantage._rmsf((first,)) == [0, 0]
+    @test MolVantage._rmsf((first .+ 1e9, second .+ 1e9, third .+ 1e9)) ≈ [sqrt(8 / 3), 0]
+    @test_throws ArgumentError MolVantage._rmsf(())
+    @test_throws ArgumentError MolVantage._rmsf((first, zeros(3, 1)))
+    @test MolVantage._trajectory_atom_indices(UInt64[11, 12, 13], [13, 11]) == [3, 1]
+    @test_throws ArgumentError MolVantage._trajectory_atom_indices(UInt64[11, 12], [11, 11])
+    @test_throws ArgumentError MolVantage._trajectory_atom_indices(UInt64[11, 12], [13])
+    @test_throws ArgumentError MolVantage._trajectory_atom_indices(UInt64[11, 12], Int[])
 end
 
 @testset "Cartesian PCA and projected clusters" begin
     coordinates = [2.0 -2 0 0; 0 0 1 -1; 5 5 5 5]
-    pca = JlMol._coordinate_pca(coordinates, 2)
+    pca = MolVantage._coordinate_pca(coordinates, 2)
     @test pca.explained_variance ≈ [8 / 3, 2 / 3]
     @test pca.explained_fraction ≈ [0.8, 0.2]
     @test pca.loadings * pca.scores .+ pca.mean_coordinates ≈ coordinates
     @test pca.loadings' * pca.loadings ≈ Matrix{Float64}(I, 2, 2)
-    @test JlMol._coordinate_pca(coordinates .+ [100, -50, 7], 1).explained_fraction ≈ [0.8]
-    @test JlMol._coordinate_pca(fill(3.0, 3, 4), 2).explained_fraction == [0, 0]
-    @test_throws ArgumentError JlMol._coordinate_pca(ones(3, 1), 2)
-    @test_throws ArgumentError JlMol._coordinate_pca(coordinates, 4)
-    @test_throws ArgumentError JlMol._coordinate_pca(fill(Inf, 3, 4), 2)
+    @test MolVantage._coordinate_pca(coordinates .+ [100, -50, 7], 1).explained_fraction ≈ [0.8]
+    @test MolVantage._coordinate_pca(fill(3.0, 3, 4), 2).explained_fraction == [0, 0]
+    @test_throws ArgumentError MolVantage._coordinate_pca(ones(3, 1), 2)
+    @test_throws ArgumentError MolVantage._coordinate_pca(coordinates, 4)
+    @test_throws ArgumentError MolVantage._coordinate_pca(fill(Inf, 3, 4), 2)
 
     points = [0.0 0 10 10; 0 1 0 1]
     groups = cluster_conformations(points)
@@ -160,7 +160,7 @@ end
         file = joinpath(directory, "Custom analysis λ.jl")
         write(file, """
             module ExamplePlugin
-            using JlMol
+            using MolVantage
             const PLUGIN = PluginMetadata(:test_example, "Example", v"2.3.0")
             function initialize_plugin!(registration)
                 register_command!(registration, :answer, "Answer", () -> 42)

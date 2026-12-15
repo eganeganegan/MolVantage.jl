@@ -1,7 +1,7 @@
 #include "gui/MainWindow.h"
 #include "app/ApplicationPaths.h"
 
-#include "bridge/JlMolAPI.h"
+#include "bridge/MolVantageAPI.h"
 #include "core/Analysis.h"
 #include "gui/ContactMapWidget.h"
 #include "gui/FigureExport.h"
@@ -61,7 +61,7 @@
 #include <limits>
 #include <unordered_map>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr int objectIdRole = Qt::UserRole;
@@ -184,8 +184,8 @@ QString chooseExportPath(QWidget* parent, const QString& title, const QString& f
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), scene_(std::make_shared<MolecularScene>()), dispatcher_(new CommandDispatcher(scene_, this)) {
-    setObjectName(QStringLiteral("JlMolMainWindow"));
-    setWindowTitle(QStringLiteral("JlMol: Julia-Powered Molecular Visualization Workstation"));
+    setObjectName(QStringLiteral("MolVantageMainWindow"));
+    setWindowTitle(QStringLiteral("MolVantage: Julia-Powered Molecular Visualization Workstation"));
     resize(1380, 900);
     setAcceptDrops(true);
 
@@ -193,6 +193,9 @@ MainWindow::MainWindow(QWidget* parent)
     setCentralWidget(viewport_);
     createDocks();
 
+    auto* trajectoryLoading = new QLabel(QStringLiteral("Loading trajectory…"), this);
+    statusBar()->addPermanentWidget(trajectoryLoading);
+    trajectoryLoading->hide();
     atomCountLabel_ = new QLabel(QStringLiteral("No structure loaded"), this);
     statusBar()->addPermanentWidget(atomCountLabel_);
     statusBar()->showMessage(QStringLiteral("Ready"));
@@ -201,12 +204,22 @@ MainWindow::MainWindow(QWidget* parent)
     connect(dispatcher_, &CommandDispatcher::sceneChanged, this, &MainWindow::refreshSceneUi);
     connect(dispatcher_, &CommandDispatcher::frameChanged, viewport_, &MolecularViewport::sceneChanged);
     connect(dispatcher_, &CommandDispatcher::frameChanged, this, &MainWindow::refreshFrameUi);
+    connect(dispatcher_, &CommandDispatcher::trajectoryAttachmentChanged, this, [trajectoryLoading](const QString& filename) {
+        trajectoryLoading->setToolTip(filename);
+        trajectoryLoading->setVisible(!filename.isEmpty());
+    });
+    connect(dispatcher_, &CommandDispatcher::trajectoryAttached, this, [this](qulonglong id) {
+        if (scene_->activeObjectId() != id) return;
+        trajectoryDock_->show();
+        trajectoryDock_->raise();
+        viewport_->fitToScene();
+    });
     connect(dispatcher_, &CommandDispatcher::commandFailed, this, &MainWindow::showError);
     connect(viewport_, &MolecularViewport::atomPicked, this,
             [this](ObjectId objectId, std::uint64_t atomId, bool extend) { dispatcher_->selectAtom(objectId, atomId, extend); });
 
-    jlmol_set_active_scene(scene_.get());
-    jlmol_set_scene_changed_callback(&MainWindow::bridgeSceneChanged, this);
+    molvantage_set_active_scene(scene_.get());
+    molvantage_set_scene_changed_callback(&MainWindow::bridgeSceneChanged, this);
     QString juliaError;
     if (!juliaRuntime_.initialize(&juliaError)) {
         statusBar()->showMessage(juliaError, 8000);
@@ -220,8 +233,8 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 MainWindow::~MainWindow() {
-    jlmol_set_scene_changed_callback(nullptr, nullptr);
-    jlmol_set_active_scene(nullptr);
+    molvantage_set_scene_changed_callback(nullptr, nullptr);
+    molvantage_set_active_scene(nullptr);
 }
 
 void MainWindow::createDocks() {
@@ -651,20 +664,16 @@ bool MainWindow::attachTrajectory(const QString& path) {
         showError(QStringLiteral("Open the matching structure before attaching a trajectory."));
         return false;
     }
-    if (!dispatcher_->attachTrajectory(*active, path.toStdString())) return false;
-    trajectoryDock_->show();
-    trajectoryDock_->raise();
-    viewport_->fitToScene();
-    return true;
+    return dispatcher_->attachTrajectory(*active, path.toStdString());
 }
 
 bool MainWindow::showAlignment(ObjectId referenceId, bool reveal) {
     const auto active = scene_->activeObjectId();
     if (!active) return false;
     const auto output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\nlet mobile = JlMol.ActiveStructure(UInt64(%1)), reference = JlMol.ActiveStructure(UInt64(%2))\n"
-        "fit = JlMol.alignstructures(mobile, reference)\n"
-        "raw = JlMol.rmsd(mobile, reference; align=false)\n"
+        "using MolVantage\nlet mobile = MolVantage.ActiveStructure(UInt64(%1)), reference = MolVantage.ActiveStructure(UInt64(%2))\n"
+        "fit = MolVantage.alignstructures(mobile, reference)\n"
+        "raw = MolVantage.rmsd(mobile, reference; align=false)\n"
         "println(\"Matched atoms: \", length(fit.mobile_ids))\n"
         "println(\"RMSD before alignment: \", round(raw; digits=6), \" Å\")\n"
         "println(\"RMSD after alignment: \", round(fit.rmsd; digits=6), \" Å\")\n"
@@ -687,15 +696,15 @@ bool MainWindow::showContactMap(double cutoff, bool cAlphaOnly, std::optional<st
     if (!object) return false;
     const auto frame = mapFrame.value_or(object->frameIndex);
     const auto coordinates = frame == object->frameIndex ? QStringLiteral("data.coordinates") :
-        QStringLiteral("JlMol.trajectory_frame(JlMol.ActiveStructure(UInt64(%1)), %2)").arg(*active).arg(frame + 1);
+        QStringLiteral("MolVantage.trajectory_frame(MolVantage.ActiveStructure(UInt64(%1)), %2)").arg(*active).arg(frame + 1);
     // A returned Julia string avoids filling the redirected stdout pipe with matrix data.
     const auto output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\nlet data = JlMol.snapshot(JlMol.ActiveStructure(UInt64(%1)))\n"
+        "using MolVantage\nlet data = MolVantage.snapshot(MolVantage.ActiveStructure(UInt64(%1)))\n"
         "indices = %2\n"
         "isempty(indices) && error(\"No atoms match this contact-map selection\")\n"
         "length(indices) <= 1024 || error(\"GUI contact maps support up to 1024 atoms; choose C-alpha atoms or use the Julia API\")\n"
         "points = %4\n"
-        "map = JlMol.contactmap(points[:, indices]; cutoff=%3)\n"
+        "map = MolVantage.contactmap(points[:, indices]; cutoff=%3)\n"
         "join([join(data.atom_ids[indices], \",\"); [join(ifelse.(map[i, :], \"1\", \"0\")) for i in axes(map, 1)]], \"\\n\")\n"
         "end").arg(*active)
         .arg(cAlphaOnly ? QStringLiteral("findall(==(\"CA\"), data.atom_names)")
@@ -784,7 +793,7 @@ bool MainWindow::runIntegrationSelfTest(QString* report) {
     sourcePath.replace(QStringLiteral("\\"), QStringLiteral("\\\\"));
     sourcePath.replace(QStringLiteral("\""), QStringLiteral("\\\""));
     const QString output = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\n"
+        "using MolVantage\n"
         "mol = active_structure()\n"
         "copy = loadstructure(\"%1\")\n"
         "before = length(structures())\n"
@@ -981,7 +990,7 @@ bool MainWindow::runGraphicsSelfTest(QString* report) {
         .arg(orbitPassed ? QStringLiteral("passed") : QStringLiteral("failed"),
              zoomPassed ? QStringLiteral("passed") : QStringLiteral("failed")).arg(zoomUpdates);
     passed &= orbitPassed && zoomPassed;
-    const auto snapshotPath = qEnvironmentVariable("JLMOL_GRAPHICS_SNAPSHOT");
+    const auto snapshotPath = qEnvironmentVariable("MOLVANTAGE_GRAPHICS_SNAPSHOT");
     if (!snapshotPath.isEmpty()) {
         const bool saved = zoomed.save(snapshotPath);
         checks << QStringLiteral("Cartoon preview: %1").arg(saved ? snapshotPath : QStringLiteral("could not save"));
@@ -994,17 +1003,72 @@ bool MainWindow::runGraphicsSelfTest(QString* report) {
     return passed;
 }
 
-bool MainWindow::runTrajectorySelfTest(QString* report) {
+bool MainWindow::waitForTrajectoryAttachment(ObjectId id, const std::shared_ptr<const Trajectory>& previous) {
+    const auto attached = [&] {
+        const auto object = scene_->object(id);
+        return object && object->trajectory && object->trajectory != previous;
+    };
+    if (attached()) return true;
+    QEventLoop events;
+    connect(dispatcher_, &CommandDispatcher::trajectoryAttachmentChanged, &events,
+            [&](const QString& filename) { if (filename.isEmpty()) events.quit(); });
+    QTimer::singleShot(30000, &events, &QEventLoop::quit);
+    events.exec();
+    return attached();
+}
+
+bool MainWindow::waitForTrajectoryFrame(ObjectId id, std::size_t index) {
+    const auto reached = [&] {
+        const auto object = scene_->object(id);
+        return object && object->frameIndex == index;
+    };
+    if (reached()) return true;
+    QEventLoop events;
+    connect(dispatcher_, &CommandDispatcher::frameChanged, &events, [&] { if (reached()) events.quit(); });
+    connect(dispatcher_, &CommandDispatcher::trajectoryFrameRequestFailed, &events, &QEventLoop::quit);
+    QTimer::singleShot(5000, &events, &QEventLoop::quit);
+    events.exec();
+    return reached();
+}
+
+bool MainWindow::runTrajectorySelfTest(const QString& path, QString* report) {
     const auto active = scene_->activeObjectId();
-    const auto object = active ? scene_->object(*active) : std::nullopt;
-    if (!object || !object->trajectory || object->trajectory->frameCount() != 3) {
-        if (report) *report = QStringLiteral("Expected the three-frame XYZ fixture");
+    if (!active) {
+        if (report) *report = QStringLiteral("Expected a loaded topology for the trajectory test");
         return false;
     }
+    QTemporaryDir temporary;
+    const auto superseded = temporary.filePath(QFileInfo(path).fileName());
+    if (!temporary.isValid() || !QFile::copy(path, superseded)) {
+        if (report) *report = QStringLiteral("Could not copy the trajectory fixture for the replacement test");
+        return false;
+    }
+    const auto previous = scene_->object(*active)->trajectory;
+    int attachments = 0;
+    const auto countAttachments = connect(dispatcher_, &CommandDispatcher::trajectoryAttached, this,
+        [&](qulonglong id) { if (id == *active) ++attachments; });
+    dispatcher_->requestTrajectoryAttachment(*active, superseded.toStdString());
+    dispatcher_->requestTrajectoryAttachment(*active, path.toStdString());
+    const bool attachmentDeferred = scene_->object(*active)->trajectory == previous;
+    const bool attachmentReady = waitForTrajectoryAttachment(*active, previous);
+    disconnect(countAttachments);
+    const auto object = active ? scene_->object(*active) : std::nullopt;
+    if (!attachmentReady || !object || !object->trajectory || object->trajectory->frameCount() != 3) {
+        if (report) *report = QStringLiteral("Could not attach the three-frame trajectory in the background");
+        return false;
+    }
+    const bool attachedLatest = attachmentDeferred && attachments == 1 &&
+        object->trajectory->path() == std::filesystem::absolute(path.toStdString());
     auto* slider = trajectoryPanel_->findChild<QSlider*>(QStringLiteral("TrajectorySlider"));
     auto* frame = trajectoryPanel_->findChild<QSpinBox*>(QStringLiteral("TrajectoryFrame"));
     auto* play = trajectoryPanel_->findChild<QToolButton*>(QStringLiteral("TrajectoryPlay"));
     const auto atom = object->molecule->atoms().front().id;
+    // Attaching the trajectory shows its dock. Settle the layout before taking the baseline image.
+    QCoreApplication::processEvents();
+    const auto viewportMinimum = viewport_->minimumSize();
+    const auto viewportMaximum = viewport_->maximumSize();
+    // The event loop can process further dock and window resize events while the seek is in flight.
+    viewport_->setFixedSize(viewport_->size());
     const auto unselected = viewport_->grabFramebuffer();
     auto* root = objectTree_->topLevelItem(0);
     root->setExpanded(false);
@@ -1013,7 +1077,16 @@ bool MainWindow::runTrajectorySelfTest(QString* report) {
     const auto before = viewport_->grabFramebuffer();
     const bool partialSelection = !unselected.isNull() && unselected != before &&
         selectionUpdate.uploadBytes == sizeof(RenderVertex) && objectTree_->topLevelItem(0) == root && !root->isExpanded();
+    int committedFrames = 0;
+    const auto countFrames = connect(dispatcher_, &CommandDispatcher::frameChanged, this, [&] { ++committedFrames; });
+    slider->setValue(2);
+    slider->setValue(1);
     slider->setValue(3);
+    const bool deferred = scene_->object(*active)->frameIndex == 0;
+    const bool reached = waitForTrajectoryFrame(*active, 2);
+    disconnect(countFrames);
+    const bool coalesced = deferred && reached && committedFrames == 1;
+    QCoreApplication::processEvents();
     const auto after = viewport_->grabFramebuffer();
     const auto selected = scene_->selectedAtom();
     const bool seek = frame->value() == 3 && selected && selected->id == atom && selected->position.x == 2.0F;
@@ -1023,9 +1096,11 @@ bool MainWindow::runTrajectorySelfTest(QString* report) {
     (void)viewport_->grabFramebuffer();
     (void)scene_->setColorScheme(*active, object->colorScheme);
     const bool matchesRebuild = viewport_->grabFramebuffer() == after;
+    viewport_->setMinimumSize(viewportMinimum);
+    viewport_->setMaximumSize(viewportMaximum);
 
     const auto script = juliaRuntime_.evaluate(QStringLiteral(
-        "using JlMol\n"
+        "using MolVantage\n"
         "mol = active_structure()\n"
         "@assert trajectory_info(mol) == (frames=3, frame=3, time_ps=nothing, cell=nothing)\n"
         "@assert trajectory_frame(mol, 1)[1,1] == 0\n"
@@ -1050,14 +1125,24 @@ bool MainWindow::runTrajectorySelfTest(QString* report) {
     if (report) {
         *report = QStringLiteral("Timeline seek and selection: %1\nFramebuffer update and rebuild match: %2\n"
                                  "Julia frame access and RMSD: %3\nTimer playback to final frame: %4\n"
-                                 "Partial selection upload and stable explorer: %5")
+                                 "Partial selection upload and stable explorer: %5\n"
+                                 "Rapid seeks publish only the latest frame: %6\n"
+                                 "Background attachment publishes only the latest file: %7")
                       .arg(seek ? QStringLiteral("passed") : QStringLiteral("failed"),
                            rendered && matchesRebuild ? QStringLiteral("passed") : QStringLiteral("failed"),
                            bridge && reset ? QStringLiteral("passed") : script,
                            playback ? QStringLiteral("passed") : QStringLiteral("failed"),
-                           partialSelection ? QStringLiteral("passed") : QStringLiteral("failed"));
+                           partialSelection ? QStringLiteral("passed") : QStringLiteral("failed"),
+                           coalesced ? QStringLiteral("passed") : QStringLiteral("failed"),
+                           attachedLatest ? QStringLiteral("passed") : QStringLiteral("failed"));
+        if (!rendered || !matchesRebuild) {
+            *report += QStringLiteral("\nSeek framebuffer %1x%2 to %3x%4. Pixels changed: %5. Rebuild matched: %6.")
+                .arg(before.width()).arg(before.height()).arg(after.width()).arg(after.height())
+                .arg(before != after ? QStringLiteral("yes") : QStringLiteral("no"),
+                     matchesRebuild ? QStringLiteral("yes") : QStringLiteral("no"));
+        }
     }
-    return seek && rendered && matchesRebuild && bridge && reset && playback && partialSelection;
+    return seek && rendered && matchesRebuild && bridge && reset && playback && partialSelection && coalesced && attachedLatest;
 }
 
 bool MainWindow::runLinkedAnalysisSelfTest(QString* report) {
@@ -1097,12 +1182,13 @@ bool MainWindow::runLinkedAnalysisSelfTest(QString* report) {
     const auto values = plot->values();
     const bool sampled = values.size() == 2 && near(values.front(), 0.0) && near(values.back(), 2.0 / std::sqrt(3.0));
     click(1);
-    const bool sought = scene_->object(*active)->frameIndex == 2 && timeline->value() == 3 &&
+    const bool sought = waitForTrajectoryFrame(*active, 2) && timeline->value() == 3 &&
                         plot->markers() == std::vector<std::size_t>{3};
     const auto drawnAtThree = plot->grab().toImage();
     timeline->setValue(2);
+    const bool reachedTwo = waitForTrajectoryFrame(*active, 1);
     const auto drawnAtTwo = plot->grab().toImage();
-    const bool followed = plot->values() == values && plot->markers() == std::vector<std::size_t>{2} &&
+    const bool followed = reachedTwo && plot->values() == values && plot->markers() == std::vector<std::size_t>{2} &&
                           !drawnAtThree.isNull() && drawnAtTwo.size() == drawnAtThree.size() && drawnAtTwo != drawnAtThree;
 
     const auto oxygen = object->molecule->atoms()[0].id;
@@ -1140,18 +1226,21 @@ bool MainWindow::runLinkedAnalysisSelfTest(QString* report) {
         *std::max_element(pcs.begin(), pcs.end()) - *std::min_element(pcs.begin(), pcs.end()) > 0.1 &&
         plot->groups().size() == 3 && plot->groups().front() != plot->groups().back();
     click(0);
-    const bool scatterSought = timeline->value() == 1 && plot->markers() == std::vector<std::size_t>{1};
+    const bool scatterSought = waitForTrajectoryFrame(*active, 0) && timeline->value() == 1 &&
+                               plot->markers() == std::vector<std::size_t>{1};
     const auto pcaAtOne = plot->grab().toImage();
     timeline->setValue(3);
+    const bool reachedThree = waitForTrajectoryFrame(*active, 2);
     const auto pcaAtThree = plot->grab().toImage();
-    const bool scatterFollowed = plot->values() == pcs && plot->markers() == std::vector<std::size_t>{3} &&
+    const bool scatterFollowed = reachedThree && plot->values() == pcs && plot->markers() == std::vector<std::size_t>{3} &&
                                  !pcaAtOne.isNull() && pcaAtThree.size() == pcaAtOne.size() && pcaAtThree != pcaAtOne;
     stride->setValue(2);
     calculate->click();
     timeline->setValue(2);
-    const bool unsampledPca = plot->values().size() == 2 && plot->markers().empty();
+    const bool unsampledPca = waitForTrajectoryFrame(*active, 1) && plot->values().size() == 2 && plot->markers().empty();
     click(1);
-    const bool sampledPca = timeline->value() == 3 && plot->markers() == std::vector<std::size_t>{2};
+    const bool sampledPca = waitForTrajectoryFrame(*active, 2) && timeline->value() == 3 &&
+                            plot->markers() == std::vector<std::size_t>{2};
     const bool pcaLink = projected && scatterSought && scatterFollowed && unsampledPca && sampledPca;
 
     bool contactLink = false;
@@ -1167,7 +1256,7 @@ bool MainWindow::runLinkedAnalysisSelfTest(QString* report) {
         dispatcher_->selectAtom(*active, object->molecule->atoms()[2].id);
         const bool mapFollowedSelection = analysisMap_->grab().toImage() != pairMap;
         timeline->setValue(1);
-        const bool framePinned = !analysisMapScroll_->isHidden() &&
+        const bool framePinned = waitForTrajectoryFrame(*active, 0) && !analysisMapScroll_->isHidden() &&
             analysisSummary_->text().contains(QStringLiteral("Map frame 3 : viewer frame 1"));
         contactLink = pairSelected && mapFollowedSelection && framePinned;
     }
@@ -1265,7 +1354,7 @@ bool MainWindow::runExportSelfTest(const QString& trajectory, QString* report) {
         return fail(QStringLiteral("Open the water topology and analysis trajectory fixtures."));
     }
     QTemporaryDir temporary;
-    const auto requestedDirectory = qEnvironmentVariable("JLMOL_EXPORT_TEST_DIR");
+    const auto requestedDirectory = qEnvironmentVariable("MOLVANTAGE_EXPORT_TEST_DIR");
     const QDir output(requestedDirectory.isEmpty() ? temporary.path() : requestedDirectory);
     if (!output.exists()) return fail(QStringLiteral("The test export directory does not exist."));
 
@@ -1370,7 +1459,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     }
     dispatcher_->closeObject(*initial);
     QString message;
-    const auto emptyProject = original + QStringLiteral("empty.jlmol");
+    const auto emptyProject = original + QStringLiteral("empty.molvantage");
     if (!saveWorkspace(emptyProject, message) || !openWorkspace(emptyProject, message)) return fail(message);
     if (scene_->objectCount() != 0) return fail(QStringLiteral("Empty workspace unexpectedly contains structures."));
     if (!openStructure(topology) || !attachTrajectory(frames)) return fail(QStringLiteral("Could not load the copied trajectory."));
@@ -1402,7 +1491,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     QCoreApplication::processEvents();
 
     const bool protectedInput = !saveWorkspace(topology, message) && message.contains(QStringLiteral("separate"));
-    if (!saveWorkspace(original + QStringLiteral("project.jlmol"), message)) return fail(message);
+    if (!saveWorkspace(original + QStringLiteral("project.molvantage"), message)) return fail(message);
     dispatcher_->setActiveObject(referenceId);
     viewport_->setViewPreset(ViewPreset::Top);
     viewport_->setOrthographic(false);
@@ -1413,7 +1502,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     trajectoryAnalysisDock_->hide();
     if (!parent.rename(QStringLiteral("original"), QStringLiteral("moved"))) return fail(QStringLiteral("Could not relocate the workspace."));
     const auto moved = parent.filePath(QStringLiteral("moved/"));
-    const auto project = moved + QStringLiteral("project.jlmol");
+    const auto project = moved + QStringLiteral("project.molvantage");
     if (!openWorkspace(project, message)) return fail(message);
     QCoreApplication::processEvents();
 
@@ -1440,8 +1529,21 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
     if (!saved.open(QIODevice::ReadOnly)) return fail(QStringLiteral("Could not inspect the saved workspace."));
     auto invalid = QJsonDocument::fromJson(saved.readAll()).object();
     saved.close();
+    auto legacy = invalid;
+    legacy["format"] = QStringLiteral("jlmol-workspace");
+    QFile legacyFile(moved + QStringLiteral("legacy.jlmol"));
+    const auto legacyBytes = QJsonDocument(legacy).toJson();
+    if (!legacyFile.open(QIODevice::WriteOnly) || legacyFile.write(legacyBytes) != legacyBytes.size()) {
+        return fail(QStringLiteral("Could not prepare the legacy workspace."));
+    }
+    legacyFile.close();
+    MolecularScene legacyScene;
+    const auto legacySettings = readWorkspace(legacyFile.fileName(), legacyScene);
+    const bool legacyMatches = legacyScene.objectCount() == 2 && legacySettings.camera == camera &&
+        legacyScene.objects().front().frameIndex == 2;
+    if (!legacyMatches) return fail(QStringLiteral("The legacy workspace did not restore its scene and camera."));
     invalid["layout"] = QString::fromLatin1(QByteArray("invalid Qt layout").toBase64());
-    QFile malformed(moved + QStringLiteral("bad-layout.jlmol"));
+    QFile malformed(moved + QStringLiteral("bad-layout.molvantage"));
     const auto invalidBytes = QJsonDocument(invalid).toJson();
     if (!malformed.open(QIODevice::WriteOnly) || malformed.write(invalidBytes) != invalidBytes.size()) {
         return fail(QStringLiteral("Could not prepare the corrupt workspace."));
@@ -1458,7 +1560,7 @@ bool MainWindow::runWorkspaceSelfTest(const QString& trajectory, QString* report
         saveState(WorkspaceSettings::layoutVersion) == layout;
     if (!QFile::rename(movedFrames + QStringLiteral(".missing"), movedFrames)) return fail(QStringLiteral("Could not restore the trajectory fixture."));
 
-    const auto alignmentProject = moved + QStringLiteral("alignment.jlmol");
+    const auto alignmentProject = moved + QStringLiteral("alignment.molvantage");
     // The two hydrogens in the XYZ topology share the same atom identity. Use a PDB for alignment.
     const auto peptide = QFileInfo(source).dir().filePath(QStringLiteral("mini.pdb"));
     if (!openStructure(peptide)) return fail(QStringLiteral("Could not open the alignment reference fixture."));
@@ -1527,18 +1629,19 @@ void MainWindow::chooseStructure() {
 }
 
 void MainWindow::chooseTrajectory() {
-    if (!scene_->activeObjectId()) {
+    const auto active = scene_->activeObjectId();
+    if (!active) {
         showError(QStringLiteral("Open the matching structure before attaching a trajectory."));
         return;
     }
     const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Attach trajectory to active structure"), {},
         QStringLiteral("Trajectories (*.xtc *.trr *.dcd *.xyz);;All files (*)"));
-    if (!path.isEmpty()) attachTrajectory(path);
+    if (!path.isEmpty()) dispatcher_->requestTrajectoryAttachment(*active, path.toStdString());
 }
 
 void MainWindow::chooseWorkspaceToOpen() {
     const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("Open Workspace"), {},
-                                                   QStringLiteral("JlMol workspaces (*.jlmol)"));
+                                                   QStringLiteral("MolVantage workspaces (*.molvantage *.jlmol)"));
     if (path.isEmpty()) return;
     QString message;
     if (!openWorkspace(path, message)) showError(message);
@@ -1546,9 +1649,9 @@ void MainWindow::chooseWorkspaceToOpen() {
 }
 
 void MainWindow::chooseWorkspaceToSave() {
-    QFileDialog dialog(this, QStringLiteral("Save Workspace"), {}, QStringLiteral("JlMol workspaces (*.jlmol)"));
+    QFileDialog dialog(this, QStringLiteral("Save Workspace"), {}, QStringLiteral("MolVantage workspaces (*.molvantage)"));
     dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(QStringLiteral("jlmol"));
+    dialog.setDefaultSuffix(QStringLiteral("molvantage"));
     if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) return;
     QString message;
     if (!saveWorkspace(dialog.selectedFiles().first(), message)) showError(message);
@@ -1855,7 +1958,7 @@ void MainWindow::updateInspector() {
 
 void MainWindow::showError(const QString& message) {
     statusBar()->showMessage(message, 10000);
-    QMessageBox::critical(this, QStringLiteral("JlMol"), message);
+    QMessageBox::critical(this, QStringLiteral("MolVantage"), message);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
@@ -1897,5 +2000,5 @@ void MainWindow::bridgeSceneChanged(void* userData) {
     }, Qt::QueuedConnection);
 }
 
-} // namespace jlmol
+} // namespace molvantage
 

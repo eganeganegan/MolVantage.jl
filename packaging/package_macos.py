@@ -1,4 +1,4 @@
-"""Stage, sign, and verify a standalone JlMol application on macOS."""
+"""Stage, sign, and verify a standalone MolVantage application on macOS."""
 
 import argparse
 import json
@@ -111,7 +111,7 @@ def audit_bundle(bundle, binaries):
 
 def deploy_qt(bundle, macdeployqt):
     contents = bundle / "Contents"
-    executable = contents / "MacOS/jlmol"
+    executable = contents / "MacOS/molvantage"
     frameworks = contents / "Frameworks"
     runtime = contents / "Resources/Julia"
     julia = [path for _, path in load_paths(executable) if path.startswith("@rpath/libjulia.")]
@@ -169,7 +169,7 @@ def sign_bundle(bundle, binaries, identity=None):
     julia = (bundle / "Contents/Resources/Julia/bin/julia").resolve()
     print(f"Signing nested code and the app with {'Developer ID' if identity else 'an ad-hoc signature'}.", flush=True)
     for path in binaries:
-        if path != bundle / "Contents/MacOS/jlmol":
+        if path != bundle / "Contents/MacOS/molvantage":
             options = julia_options if path == julia else ()
             run(*command, *options, path, capture_output=True, text=True)
     for framework in sorted(bundle.rglob("*.framework"), key=lambda path: len(path.parts), reverse=True):
@@ -199,11 +199,11 @@ def notarize_bundle(bundle, staging, profile):
 
 
 def smoke_test(bundle, staging):
-    relocated = staging / "Relocated JlMol.app"
+    relocated = staging / "Relocated MolVantage.app"
     bundle.rename(relocated)
     home = staging / "fresh home"
     home.mkdir()
-    run(relocated / "Contents/MacOS/jlmol", "--scientific-test", cwd=home, env={
+    run(relocated / "Contents/MacOS/molvantage", "--scientific-test", cwd=home, env={
         "PATH": "/usr/bin:/bin", "HOME": str(home), "CFFIXED_USER_HOME": str(home), "TMPDIR": str(home),
     })
     relocated.rename(bundle)
@@ -213,19 +213,19 @@ def package(build, output, macdeployqt, archive, sign_identity=None, notary_prof
     if sign_identity:
         verify_signing_identity(sign_identity)
     output.mkdir(parents=True, exist_ok=True)
-    application = output / "JlMol.app"
-    zip_path = output / "JlMol-macOS.zip"
+    application = output / "MolVantage.app"
+    zip_path = output / "MolVantage-macOS.zip"
     for path in (application, zip_path) if archive else (application,):
         if os.path.lexists(path):
             raise ValueError(f"Output already exists: {path}. Choose another output directory.")
 
-    with tempfile.TemporaryDirectory(prefix=".jlmol-stage-", dir=output) as directory:
+    with tempfile.TemporaryDirectory(prefix=".molvantage-stage-", dir=output) as directory:
         staging = Path(directory)
         print(f"Staging the native build from {build}.", flush=True)
-        run("cmake", "--install", build, "--prefix", staging, "--component", "JlMolDesktop", capture_output=True, text=True)
-        bundle = staging / "jlmol.app"
+        run("cmake", "--install", build, "--prefix", staging, "--component", "MolVantageDesktop", capture_output=True, text=True)
+        bundle = staging / "molvantage.app"
         if not (bundle / "Contents/Resources/Julia/bin/julia").is_file():
-            raise ValueError("Build JlMol with embedded Julia before packaging.")
+            raise ValueError("Build MolVantage with embedded Julia before packaging.")
         deploy_qt(bundle, macdeployqt)
         binaries = list(macho_files(bundle))
         clean_runpaths(bundle, binaries)
@@ -256,7 +256,7 @@ if __name__ == "__main__":
     parser.add_argument("--notary-profile", help="Submit and staple using a saved notarytool keychain profile.")
     options = parser.parse_args()
     if sys.platform != "darwin" or not options.macdeployqt:
-        parser.error("This tool requires macOS and macdeployqt from the Qt installation used to build JlMol.")
+        parser.error("This tool requires macOS and macdeployqt from the Qt installation used to build MolVantage.")
     if options.notary_profile and not options.sign_identity:
         parser.error("--notary-profile requires --sign-identity.")
     try:

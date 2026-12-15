@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 
 class ContactMapWidget final : public QWidget {
     Q_OBJECT
@@ -35,4 +35,4 @@ private:
     std::vector<int> selected_;
 };
 
-} // namespace jlmol
+} // namespace molvantage

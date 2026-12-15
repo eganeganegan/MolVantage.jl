@@ -15,7 +15,7 @@ The result contains `rotation`, `translation`, `coordinates`, `rmsd`, `mobile_id
 `rmsd(mobile, reference)` fits before calculating the square root of the mean squared displacement over matched atoms. Set `align=false` to measure the raw displacement using the same identity mapping. The calculation is unweighted. GUI **Analysis > Align and Compare Structures** reports matched count and RMSD before and after fitting; explicit subset mapping is available through Julia.
 
 ```julia
-using JlMol
+using MolVantage
 mobile, reference = structures()[1:2]
 fit = alignstructures(mobile, reference)
 fit.rmsd
@@ -45,7 +45,7 @@ Dense maps use quadratic time and quadratic bit storage. GUI maps are limited to
 
 Distances, angles, dihedrals, and radius of gyration share the native geometry kernels. Angles with coincident vertices and dihedrals with coincident or collinear bonds are rejected. Radius of gyration is mass-weighted about the center of mass, using common atomic weights with carbon mass as the fallback for an unknown element.
 
-For atoms A, B, C, and D, look from B toward C. The torsion is positive when the near bond rotates clockwise toward the far bond. Earlier JlMol builds returned the opposite sign. [IUPAC torsion-angle convention](https://goldbook.iupac.org/terms/view/T06406)
+For atoms A, B, C, and D, look from B toward C. The torsion is positive when the near bond rotates clockwise toward the far bond. Earlier MolVantage builds returned the opposite sign. [IUPAC torsion-angle convention](https://goldbook.iupac.org/terms/view/T06406)
 
 ## Trajectory fluctuations
 

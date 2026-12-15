@@ -1,11 +1,11 @@
 # Performance benchmark
 
-Build JlMol and run the benchmark in a native OpenGL window. On macOS, run from the repository root.
+Build MolVantage and run the benchmark in a native OpenGL window. On macOS, run from the repository root.
 
 ```sh
 cmake --preset dev
 cmake --build --preset dev -j 8
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol --benchmark
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage --benchmark
 ```
 
 The benchmark generates temporary structures with 1,000, 10,000, and 100,000 atoms, arranged on a grid with explicit bonds and ten atoms per residue. Each structure has eight XYZ frames. The benchmark fixes the initial window size, isolates GUI settings, and reports the actual viewport dimensions and device scale. It uses ball-and-stick rendering and reports tab-separated results.
@@ -22,6 +22,8 @@ The benchmark generates temporary structures with 1,000, 10,000, and 100,000 ato
 
 The update column covers synchronous command and panel work. Geometry is CPU preparation of the vertex data. Upload brackets the buffer calls with OpenGL synchronization and reports the maximum number of bytes submitted for an operation. Redraw includes geometry, upload, rendering, and framebuffer readback. The total column is the median of per-sample update and redraw sums. All repeated operations use seven samples. Playback rows measure the work done per frame before any timer delay.
 
+The asynchronous attachment summary measures submission time and elapsed time until the scene publishes the first frame. The asynchronous seek summary measures the same seven uncached frames through the timeline. It reports the median submission time and median elapsed time until the scene publishes the requested frame.
+
 ## Before and after
 
 Measured with the Debug build on arm64 macOS 27.0.1, with a 659 × 320 logical-pixel viewport at 2× device scale. Each cell gives total milliseconds before → after for the same workload.
@@ -36,6 +38,6 @@ At 100,000 atoms, a pick uploaded at most 72 bytes after the change, down from 7
 
 ## Current limits
 
-Uncached trajectory reads run synchronously, and text decoding dominates the large XYZ case. The cache holds up to eight decoded frames within a 32 MiB coordinate budget. Each frame installed in the scene also creates a molecule snapshot. With a visible Analysis Workspace, radius of gyration is recalculated for each new snapshot.
+Desktop attachment indexes the trajectory on a worker. The timeline reads frames and prepares molecule snapshots on a worker. Text decoding still dominates the latency of large XYZ frames. The cache holds up to eight decoded frames within a 32 MiB coordinate budget. The GUI thread updates the viewport and panels after each frame is ready. With a visible Analysis Workspace, radius of gyration is recalculated for each new snapshot.
 
 The viewport batches atoms, bonds, and ribbon geometry in shared buffers. Picks project visible atoms individually. Style changes and changes to ribbon or trace coordinates rebuild geometry. Ordinary atom and bond frame updates reuse the existing CPU geometry and regenerate positions. Full-buffer updates refresh the GPU buffer storage, and localized changes write the affected vertex ranges. Bond inference for structure files without explicit bonds can take quadratic time.

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr std::uint32_t sides = 10;
@@ -171,4 +171,4 @@ void appendCartoonGeometry(const Molecule& molecule, bool ribbon,
     }
 }
 
-} // namespace jlmol
+} // namespace molvantage

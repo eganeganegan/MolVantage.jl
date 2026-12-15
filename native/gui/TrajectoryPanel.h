@@ -10,7 +10,7 @@ class QSpinBox;
 class QTimer;
 class QToolButton;
 
-namespace jlmol {
+namespace molvantage {
 
 class CommandDispatcher;
 
@@ -38,4 +38,4 @@ private:
     QLabel* summary_{};
 };
 
-} // namespace jlmol
+} // namespace molvantage

@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace jlmol {
+namespace molvantage {
 
 enum class Representation { BallAndStick, SpaceFilling, Points, Lines, CAlphaTrace, Backbone, Cartoon, Ribbon };
 enum class ColorScheme { Element, Chain, Residue, SecondaryStructure, Custom, Sequence };
@@ -31,6 +31,16 @@ struct MolecularObject {
     std::shared_ptr<const std::vector<std::array<float, 3>>> atomColors;
 };
 
+struct PreparedTrajectoryFrame {
+    std::shared_ptr<Molecule> molecule;
+    FrameMetadata metadata;
+};
+
+struct PreparedTrajectoryAttachment {
+    std::shared_ptr<const Trajectory> trajectory;
+    PreparedTrajectoryFrame firstFrame;
+};
+
 class MolecularScene {
 public:
     // Compatibility helper: replace the scene with one molecule.
@@ -39,7 +49,13 @@ public:
     [[nodiscard]] ObjectId addMolecule(std::shared_ptr<Molecule> molecule);
     [[nodiscard]] bool closeObject(ObjectId id);
     void attachTrajectory(ObjectId id, const std::filesystem::path& path);
+    [[nodiscard]] static PreparedTrajectoryAttachment prepareTrajectoryAttachment(
+        MolecularObject original, const std::filesystem::path& path);
+    [[nodiscard]] bool applyTrajectoryAttachment(const MolecularObject& original, PreparedTrajectoryAttachment attachment);
     void setTrajectoryFrame(ObjectId id, std::size_t index);
+    [[nodiscard]] static PreparedTrajectoryFrame prepareTrajectoryFrame(const MolecularObject& object, std::size_t index);
+    [[nodiscard]] bool applyTrajectoryFrame(const MolecularObject& original, std::size_t index,
+                                            PreparedTrajectoryFrame frame);
     [[nodiscard]] std::vector<MolecularObject> objects() const;
     [[nodiscard]] std::optional<MolecularObject> object(ObjectId id) const;
     [[nodiscard]] std::size_t objectCount() const;
@@ -94,4 +110,4 @@ private:
 [[nodiscard]] std::string toString(ColorScheme scheme);
 [[nodiscard]] std::optional<ColorScheme> colorSchemeFromString(const std::string& value);
 
-} // namespace jlmol
+} // namespace molvantage

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace jlmol::analysis {
+namespace molvantage::analysis {
 namespace {
 
 constexpr double epsilon = 1.0e-12;
@@ -142,4 +142,4 @@ double radiusOfGyration(const Molecule& molecule) noexcept {
     return std::sqrt(weightedSquaredDistance / totalMass);
 }
 
-} // namespace jlmol::analysis
+} // namespace molvantage::analysis

@@ -11,7 +11,7 @@
 #include <array>
 #include <cstring>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 bool writePng(QIODevice& output, const QImage& image, QString& error) {
@@ -171,4 +171,4 @@ bool saveAnimatedPng(const QString& path, QSize pixels, int frameCount, int fps,
     return true;
 }
 
-} // namespace jlmol
+} // namespace molvantage

@@ -5,7 +5,7 @@ Attach a trajectory to the structure's existing topology and display its first f
 Atom count and ordering must match the topology. Coordinates are in angstroms.
 """
 function attachtrajectory!(structure::ActiveStructure, path::AbstractString)
-    _check(ccall(_symbol(:jlmol_attach_trajectory), Cint, (UInt64, Cstring), structure.id, path))
+    _check(ccall(_symbol(:molvantage_attach_trajectory), Cint, (UInt64, Cstring), structure.id, path))
     return structure
 end
 
@@ -23,7 +23,7 @@ function trajectory_info(structure::ActiveStructure=active_structure())
     index = Ref{Csize_t}()
     time = Ref{Cdouble}()
     cell = Matrix{Float64}(undef, 3, 3)
-    _check(ccall(_symbol(:jlmol_trajectory_state), Cint,
+    _check(ccall(_symbol(:molvantage_trajectory_state), Cint,
         (UInt64, Ref{Csize_t}, Ref{Csize_t}, Ref{Cdouble}, Ptr{Cdouble}),
         structure.id, count, index, time, cell))
     iszero(count[]) && return nothing
@@ -38,7 +38,7 @@ end
 
 "Display the given one-based frame without changing structure identity or styling."
 function setframe!(structure::ActiveStructure, frame::Integer)
-    _check(ccall(_symbol(:jlmol_set_trajectory_frame), Cint, (UInt64, Csize_t),
+    _check(ccall(_symbol(:molvantage_set_trajectory_frame), Cint, (UInt64, Csize_t),
         structure.id, _frame_index(frame)))
     return frame
 end
@@ -49,7 +49,7 @@ setframe!(frame::Integer) = setframe!(active_structure(), frame)
 function trajectory_frame(structure::ActiveStructure, frame::Integer)
     count = atom_count(structure)
     coordinates = Matrix{Float64}(undef, 3, count)
-    _check(ccall(_symbol(:jlmol_copy_trajectory_frame), Cint, (UInt64, Csize_t, Ptr{Cdouble}, Csize_t),
+    _check(ccall(_symbol(:molvantage_copy_trajectory_frame), Cint, (UInt64, Csize_t, Ptr{Cdouble}, Csize_t),
         structure.id, _frame_index(frame), coordinates, count))
     return coordinates
 end

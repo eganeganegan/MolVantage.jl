@@ -2,7 +2,7 @@
 
 #include "core/Molecule.h"
 
-namespace jlmol {
+namespace molvantage {
 
 struct MmcifMetadata {
     struct Range {
@@ -20,4 +20,4 @@ struct MmcifMetadata {
 // Reads metadata only. Chemfiles remains responsible for coordinates and topology.
 MmcifMetadata readMmcifMetadata(const std::filesystem::path& path);
 
-} // namespace jlmol
+} // namespace molvantage

@@ -13,7 +13,7 @@ class QPushButton;
 class QSpinBox;
 class QTimer;
 
-namespace jlmol {
+namespace molvantage {
 
 class CommandDispatcher;
 class JuliaRuntime;
@@ -110,4 +110,4 @@ private:
     QTimer* selectionTimer_{};
 };
 
-} // namespace jlmol
+} // namespace molvantage

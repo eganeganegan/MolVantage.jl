@@ -9,7 +9,7 @@
 #include <string_view>
 #include <tuple>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 struct Token {
@@ -238,4 +238,4 @@ void MmcifMetadata::annotate(std::vector<Atom>& atoms) const {
     }
 }
 
-} // namespace jlmol
+} // namespace molvantage

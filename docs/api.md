@@ -1,6 +1,6 @@
 # Julia API reference
 
-Run `using JlMol` inside the desktop console or script editor. Scene methods operate on the same objects as the viewport. Matrix-based analyses accept Julia arrays without a desktop scene. Coordinate matrices are `3 × N` with one atom per column and positions in angstroms.
+Run `using MolVantage` inside the desktop console or script editor. Scene methods operate on the same objects as the viewport. Matrix-based analyses accept Julia arrays without a desktop scene. Coordinate matrices are `3 × N` with one atom per column and positions in angstroms.
 
 ## Structures and appearance
 
@@ -52,4 +52,4 @@ Omit `mol` from the trajectory methods and `periodic_distance` to use the active
 | `register_command!(registration, id, label, callback)`, `register_analysis!(registration, id, label, callback)`, `register_coloring!(registration, id, label, callback)` | Register callbacks from the plugin initializer. |
 | `run_plugin_command!(plugin_id, command_id)` | Run an enabled plugin action, using the active structure for analysis and coloring. |
 
-For initializer signatures and callback results, see the [plugin guide](plugins.md). The lower-level C ABI and ownership rules are documented in the [native bridge header](../native/bridge/JlMolAPI.h) and [architecture guide](architecture.md#native-abi).
+For initializer signatures and callback results, see the [plugin guide](plugins.md). The lower-level C ABI and ownership rules are documented in the [native bridge header](../native/bridge/MolVantageAPI.h) and [architecture guide](architecture.md#native-abi).

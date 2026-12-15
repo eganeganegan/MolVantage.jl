@@ -15,8 +15,8 @@ Fully opaque scenes use the existing multisampled rendering path. Mixed scenes r
 To verify rendering on a native OpenGL window on macOS, run these commands from the repository root:
 
 ```sh
-./build/jlmol.app/Contents/MacOS/jlmol resources/1CRN.pdb --graphics-test
-./build/jlmol.app/Contents/MacOS/jlmol test/data/secondary.mmcif --graphics-test
+./build/molvantage.app/Contents/MacOS/molvantage resources/1CRN.pdb --graphics-test
+./build/molvantage.app/Contents/MacOS/molvantage test/data/secondary.mmcif --graphics-test
 ```
 
-The test compares framebuffer pixels for opaque and translucent representations, checks for rendered helix and sheet colors, reverses translucent draw order, and checks opaque depth. It also checks fractional orbit and an intermediate frame during trackpad zoom. Set `JLMOL_GRAPHICS_SNAPSHOT` to a new PNG path to save the resulting cartoon view.
+The test compares framebuffer pixels for opaque and translucent representations, checks for rendered helix and sheet colors, reverses translucent draw order, and checks opaque depth. It also checks fractional orbit and an intermediate frame during trackpad zoom. Set `MOLVANTAGE_GRAPHICS_SNAPSHOT` to a new PNG path to save the resulting cartoon view.

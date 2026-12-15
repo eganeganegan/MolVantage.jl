@@ -8,7 +8,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace jlmol {
+namespace molvantage {
 
 ConsoleInput::ConsoleInput(QWidget* parent) : QPlainTextEdit(parent) {
     setPlaceholderText(QStringLiteral("Enter Julia code…  (Ctrl+Return to run)"));
@@ -74,7 +74,7 @@ JuliaConsole::JuliaConsole(JuliaRuntime* runtime, QWidget* parent) : QWidget(par
 
     if (runtime_ && runtime_->isAvailable()) {
         output_->append(QStringLiteral("<span style='color:#65d18a'>Julia %1 ready.</span>").arg(runtime_->version()));
-        output_->append(QStringLiteral("<span style='color:#9ba7bb'>Use <b>using JlMol</b> to control the active scene.</span>"));
+        output_->append(QStringLiteral("<span style='color:#9ba7bb'>Use <b>using MolVantage</b> to control the active scene.</span>"));
     } else {
         output_->append(QStringLiteral("<span style='color:#e58282'>Embedded Julia is unavailable in this build.</span>"));
         input_->setEnabled(false);
@@ -99,4 +99,4 @@ void JuliaConsole::execute() {
 
 void JuliaConsole::clearConsole() { output_->clear(); }
 
-} // namespace jlmol
+} // namespace molvantage

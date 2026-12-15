@@ -2,7 +2,7 @@
 
 #include <QVector3D>
 
-namespace jlmol {
+namespace molvantage {
 
 struct RenderVertex {
     QVector3D position;
@@ -23,5 +23,5 @@ struct RibbonVertex {
     QVector3D normal;
 };
 
-} // namespace jlmol
+} // namespace molvantage
 

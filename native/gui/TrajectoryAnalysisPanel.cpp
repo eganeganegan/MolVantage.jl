@@ -23,7 +23,7 @@
 #include <numeric>
 #include <unordered_set>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr std::size_t maxSamples = 5000;
@@ -466,16 +466,16 @@ void TrajectoryAnalysisPanel::calculate() {
     QStringList ids;
     if (subset) for (auto id : selection_) ids.push_back(QString::number(id));
     const auto atomIds = subset ? QStringLiteral("UInt64[%1]").arg(ids.join(',')) : QStringLiteral("nothing");
-    const auto call = QStringLiteral("JlMol.trajectory_%1(JlMol.ActiveStructure(UInt64(%2)); "
+    const auto call = QStringLiteral("MolVantage.trajectory_%1(MolVantage.ActiveStructure(UInt64(%2)); "
                                      "reference=%3, align=%4, stride=%5, atom_ids=%6)")
         .arg(pca ? QStringLiteral("pca") : frames ? QStringLiteral("rmsd") : QStringLiteral("rmsf")).arg(*object_)
         .arg(reference_->value()).arg(align_->isChecked() ? QStringLiteral("true") : QStringLiteral("false"))
         .arg(step).arg(atomIds);
-    auto source = QStringLiteral("using JlMol\n");
+    auto source = QStringLiteral("using MolVantage\n");
     if (pca) {
         source += QStringLiteral("let result = %1\n").arg(call);
         if (groupCount > 0) {
-            source += QStringLiteral("  groups = JlMol.cluster_conformations(result.scores; k=%1)\n"
+            source += QStringLiteral("  groups = MolVantage.cluster_conformations(result.scores; k=%1)\n"
                                      "  vcat(vec(result.scores), result.explained_fraction, "
                                      "Float64.(groups.assignments), Float64[groups.converged])\n").arg(groupCount);
         } else {
@@ -572,10 +572,10 @@ void TrajectoryAnalysisPanel::activatePoint(std::size_t index) {
     const auto object = active ? scene_->object(*active) : std::nullopt;
     if (!object || object_ != active || trajectory_ != object->trajectory || index >= pointIds_.size()) return;
     if (metric() != Metric::Rmsf) {
-        dispatcher_->setTrajectoryFrame(*active, pointIds_[index] - 1);
+        dispatcher_->requestTrajectoryFrame(*active, pointIds_[index] - 1);
     } else {
         dispatcher_->selectAtom(*active, std::optional<std::uint64_t>{pointIds_[index]});
     }
 }
 
-} // namespace jlmol
+} // namespace molvantage

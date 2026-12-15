@@ -71,7 +71,7 @@ function loadplugin!(path::AbstractString)
         push!(_loading_plugin_paths, fullpath)
     end
     try
-        namespace = Module(gensym(:JlMolPlugin))
+        namespace = Module(gensym(:MolVantagePlugin))
         implementation = Base.include(namespace, fullpath)
         implementation isa Module && parentmodule(implementation) === namespace ||
             throw(ArgumentError("Plugin file must end with its module definition"))

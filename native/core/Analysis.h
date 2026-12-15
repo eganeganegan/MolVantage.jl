@@ -5,7 +5,7 @@
 #include <optional>
 #include <span>
 
-namespace jlmol::analysis {
+namespace molvantage::analysis {
 
 [[nodiscard]] double distance(const Vec3& first, const Vec3& second) noexcept;
 [[nodiscard]] std::optional<double> angleDegrees(const Vec3& first, const Vec3& vertex,
@@ -15,4 +15,4 @@ namespace jlmol::analysis {
 [[nodiscard]] double geometricRadiusOfGyration(std::span<const Vec3> positions) noexcept;
 [[nodiscard]] double radiusOfGyration(const Molecule& molecule) noexcept;
 
-} // namespace jlmol::analysis
+} // namespace molvantage::analysis

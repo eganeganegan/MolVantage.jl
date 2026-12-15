@@ -1,4 +1,4 @@
-using JlMol
+using MolVantage
 using LinearAlgebra
 using Test
 using TOML

@@ -18,7 +18,7 @@
 #include <tuple>
 #include <unordered_set>
 
-namespace jlmol {
+namespace molvantage {
 namespace {
 
 constexpr int maxExportEdge = 8192;
@@ -444,7 +444,7 @@ std::unique_ptr<QOpenGLFramebufferObject> MolecularViewport::makeTransparencyBuf
         buffer->addColorAttachment(pixels, GL_RGBA16F);
         buffer->addColorAttachment(pixels, GL_R16F);
     }
-    if (!buffer->isValid() || buffer->textures().size() != 3) qWarning("JlMol: transparency framebuffer unavailable.");
+    if (!buffer->isValid() || buffer->textures().size() != 3) qWarning("MolVantage: transparency framebuffer unavailable.");
     return buffer;
 }
 
@@ -1148,4 +1148,4 @@ QVector3D MolecularViewport::colorForAtom(const Atom& atom, ColorScheme scheme) 
     return QVector3D(0.8F, 0.8F, 0.8F);
 }
 
-} // namespace jlmol
+} // namespace molvantage

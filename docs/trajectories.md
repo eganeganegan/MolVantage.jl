@@ -6,7 +6,9 @@
 
 The trajectory must have the same atom count **and order** as the structure. The reader checks counts on attachment and as frames are read. Coordinate-only formats cannot establish atom correspondence, so the topology must come from the same simulation. Each displayed frame needs atom positions. A TRR record that contains only velocities or forces is rejected. Attaching replaces any previous trajectory on that object and displays its first frame. A failed attach or seek preserves the current scene. Frame changes preserve atom IDs, topology bonds, selection, representation, and opacity.
 
-The loader keeps the trajectory open and reads frames on demand. Each trajectory caches up to eight recently used frames, with a 32 MiB cap on cached coordinate storage. Large files can take time to index on attachment, and decoding, geometry updates, and playback are synchronous. The camera remains fixed between frames; use **View > Fit to Structure** when needed. Closing a structure closes its trajectory.
+The desktop indexes a newly selected trajectory and reads its first frame in the background. The status bar shows when a load is pending. The current scene stays usable, and a replacement keeps the previous trajectory available until the new first frame is ready. If you pick another file during loading, the latest request takes priority.
+
+The loader keeps the trajectory open and reads frames on demand. Each trajectory caches up to eight recently used frames, with a 32 MiB cap on cached coordinate storage. During scrubbing, the viewer keeps showing the last loaded frame while it reads the latest requested frame in the background. Playback waits for each frame to load, so the displayed rate may fall below the selected rate. Use **View > Fit to Structure** to adjust the camera as needed.
 
 ## Linked analysis
 
@@ -26,7 +28,7 @@ Use **Analysis > Contact Map** to calculate contacts for the displayed frame. Cl
 ## Julia
 
 ```julia
-using JlMol
+using MolVantage
 mol = loadstructure("topology.pdb")
 attachtrajectory!(mol, "simulation.xtc")
 trajectory_info(mol)                       # frames, frame, time_ps, cell
@@ -51,7 +53,7 @@ The bundled reader preserves rotated orthogonal boxes as full cell matrices. Its
 From the repository root after building, open the water topology and attach its three-frame XYZ trajectory in the GUI. To run the native timeline and framebuffer check on macOS:
 
 ```sh
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol \
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage \
   test/data/water.xyz --trajectory-test test/data/water_trajectory.xyz
 ```
 
@@ -60,6 +62,6 @@ CTest also generates XTC, TRR, and DCD trajectories and verifies random access, 
 To try the linked plots, open `test/data/water.xyz` and attach `test/data/water_analysis.xyz`. Turn **Align** off to see the oxygen move while both hydrogens stay still. Use stride 1 to see all three frames on the PCA scatter. The native integration check exercises this example:
 
 ```sh
-JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/jlmol.app/Contents/MacOS/jlmol \
+JULIA_DEPOT_PATH="$PWD/build/julia-depot" ./build/molvantage.app/Contents/MacOS/molvantage \
   test/data/water.xyz --linked-analysis-test test/data/water_analysis.xyz
 ```
